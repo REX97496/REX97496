@@ -156,9 +156,9 @@ export default function LoginPage() {
             <CardTitle className="text-center text-lg text-emerald-800 dark:text-emerald-300">选择登录身份</CardTitle>
           </CardHeader>
           <CardContent className="pt-4">
-            {/* 自定义滑动切换按钮 - 绿色滑框覆盖效果 */}
-            <div className="relative mb-6 p-1 bg-gray-200 dark:bg-gray-700 rounded-lg">
-              {/* 绿色滑动滑框 - 覆盖在选中项上方 */}
+            {/* 自定义滑动切换按钮 */}
+            <div className="relative mb-6 bg-gray-100 dark:bg-gray-700 rounded-lg p-1">
+              {/* 绿色滑动滑框 */}
               <div
                 className="absolute top-1 bottom-1 left-1 w-[calc(33.333%-2px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-20"
                 style={{
@@ -182,7 +182,7 @@ export default function LoginPage() {
                       className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
                         activeTab === tab.value
                           ? "text-white font-bold"
-                          : "text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white font-medium"
+                          : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                       }`}
                     >
                       <Icon className="h-4 w-4" />
