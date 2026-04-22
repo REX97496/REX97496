@@ -1,5 +1,9 @@
 # 项目上下文
 
+## 项目概述
+
+智能项目评审系统 - 自动分析文档并生成多维度评分。支持上传PPTX、PPT、PDF、DOCX、DOC等文档，自动分析项目的科学性、小组分工、准确性、创新性等维度并打分。
+
 ### 版本技术栈
 
 - **Framework**: Next.js 16 (App Router)
@@ -7,29 +11,68 @@
 - **Language**: TypeScript 5
 - **UI 组件**: shadcn/ui (基于 Radix UI)
 - **Styling**: Tailwind CSS 4
+- **Database**: Supabase (PostgreSQL)
+- **Storage**: S3 对象存储
+- **AI**: coze-coding-dev-sdk (LLM)
 
 ## 目录结构
 
 ```
 ├── public/                 # 静态资源
 ├── scripts/                # 构建与启动脚本
-│   ├── build.sh            # 构建脚本
-│   ├── dev.sh              # 开发环境启动脚本
-│   ├── prepare.sh          # 预处理脚本
-│   └── start.sh            # 生产环境启动脚本
 ├── src/
 │   ├── app/                # 页面路由与布局
+│   │   ├── api/            # API 路由
+│   │   │   ├── projects/   # 项目管理接口
+│   │   │   ├── documents/  # 文档管理接口
+│   │   │   │   └── upload/ # 文件上传接口
+│   │   │   └── analyze/    # 分析接口
+│   │   ├── layout.tsx      # 根布局
+│   │   └── page.tsx        # 主页面
 │   ├── components/ui/      # Shadcn UI 组件库
 │   ├── hooks/              # 自定义 Hooks
 │   ├── lib/                # 工具库
-│   │   └── utils.ts        # 通用工具函数 (cn)
-│   └── server.ts           # 自定义服务端入口
+│   └── storage/            # 数据库相关
+│       └── database/       # Supabase 客户端和Schema
 ├── next.config.ts          # Next.js 配置
 ├── package.json            # 项目依赖管理
 └── tsconfig.json           # TypeScript 配置
 ```
 
-- 项目文件（如 app 目录、pages 目录、components 等）默认初始化到 `src/` 目录下。
+## 功能模块
+
+### 1. 项目管理
+- 创建/删除/编辑项目
+- 项目状态管理（待分析、分析中、已完成）
+- 项目列表展示
+
+### 2. 文档管理
+- 支持 PDF, DOC, DOCX, PPT, PPTX 格式
+- 文件上传到对象存储
+- 文档与项目关联
+
+### 3. 智能分析
+- 四维度评分：科学性、分工合理性、准确性、创新性
+- 自动生成总分（加权平均）
+- 详细分析内容和改进建议
+
+### 4. 评分排行
+- 按总分排序展示
+- 查看详细分析报告
+
+## API 接口
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| /api/projects | GET | 获取项目列表 |
+| /api/projects | POST | 创建项目 |
+| /api/projects | PUT | 更新项目 |
+| /api/projects | DELETE | 删除项目 |
+| /api/documents | GET | 获取文档列表 |
+| /api/documents | DELETE | 删除文档 |
+| /api/documents/upload | POST | 上传文档 |
+| /api/analyze | GET | 获取分析结果 |
+| /api/analyze | POST | 执行分析 |
 
 ## 包管理规范
 
@@ -63,3 +106,35 @@
 
 - 模板默认预装核心组件库 `shadcn/ui`，位于`src/components/ui/`目录下
 - Next.js 项目**必须默认**采用 shadcn/ui 组件、风格和规范，**除非用户指定用其他的组件和规范。**
+
+## 数据库 Schema
+
+### projects 表
+- id: UUID 主键
+- name: 项目名称
+- description: 项目描述
+- group_name: 小组名称
+- status: 状态 (pending/analyzing/completed)
+- created_at, updated_at: 时间戳
+
+### documents 表
+- id: UUID 主键
+- project_id: 关联项目
+- file_name: 文件名
+- file_key: 对象存储key
+- file_type: 文件类型
+- file_size: 文件大小
+- created_at: 上传时间
+
+### analyses 表
+- id: UUID 主键
+- project_id: 关联项目
+- document_id: 关联文档
+- scientific_score: 科学性评分
+- division_score: 分工合理性评分
+- accuracy_score: 准确性评分
+- innovation_score: 创新性评分
+- total_score: 总分
+- analysis_content: 详细分析
+- suggestions: 改进建议
+- created_at: 分析时间
