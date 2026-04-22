@@ -157,29 +157,29 @@ export default function LoginPage() {
           </CardHeader>
           <CardContent className="pt-4">
             {/* 自定义滑动切换按钮 - 绿色滑框覆盖效果 */}
-            <div className="relative mb-6">
+            <div className="relative mb-6 p-1 bg-gray-200 dark:bg-gray-700 rounded-lg">
               {/* 绿色滑动滑框 - 覆盖在选中项上方 */}
               <div
-                className="absolute top-0 left-0 w-1/3 h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-lg shadow-lg border-2 border-emerald-400 transition-transform duration-300 ease-out z-20"
+                className="absolute top-1 bottom-1 left-1 w-[calc(33.333%-2px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-20"
                 style={{
                   transform:
                     activeTab === "teacher"
-                      ? "translateX(100%)"
+                      ? "translateX(calc(100% + 3px))"
                       : activeTab === "student"
-                      ? "translateX(200%)"
+                      ? "translateX(calc(200% + 6px))"
                       : "translateX(0)",
                 }}
               />
 
               {/* 按钮容器 */}
-              <div className="relative flex bg-gray-200 dark:bg-gray-700 rounded-lg p-1">
+              <div className="relative flex rounded-md z-30">
                 {tabs.map((tab) => {
                   const Icon = tab.icon;
                   return (
                     <button
                       key={tab.value}
                       onClick={() => setActiveTab(tab.value)}
-                      className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-md transition-all duration-300 relative z-30 ${
+                      className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
                         activeTab === tab.value
                           ? "text-white font-bold"
                           : "text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white font-medium"
