@@ -13,9 +13,10 @@ export const users = pgTable(
 	{
 		id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
 		name: varchar("name", { length: 255 }).notNull(),
-		role: varchar("role", { length: 20 }).notNull(), // teacher, student
+		role: varchar("role", { length: 20 }).notNull(), // admin, teacher, student
 		phone: varchar("phone", { length: 20 }), // 学生电话
 		group_id: varchar("group_id", { length: 36 }), // 学生所属小组
+		password_hash: varchar("password_hash", { length: 255 }), // 密码哈希
 		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 	},
 	(table) => [

@@ -262,24 +262,24 @@
     oklch(0.99 0.005 160);
 }
 
-/* 玻璃效果 */
+/* 玻璃效果 - 提高不透明度 */
 .glass {
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(16, 185, 129, 0.15);
 }
 
 .glass-dark {
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(0, 0, 0, 0.05);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
 
-/* 卡片样式 */
+/* 卡片样式 - 使用实色背景 */
 .card-gradient {
-  background: linear-gradient(135deg, oklch(0.99 0.005 160) 0%, oklch(0.98 0.01 165) 100%);
-  border: 1px solid rgba(16, 185, 129, 0.15);
+  background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+  border: 1px solid rgba(16, 185, 129, 0.2);
 }
 
 .card-shine {

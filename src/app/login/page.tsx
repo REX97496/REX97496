@@ -14,23 +14,57 @@ import {
   Loader2,
   User,
   Phone,
+  Shield,
+  Lock,
 } from "lucide-react";
+
+type Role = "admin" | "teacher" | "student";
 
 export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<"teacher" | "student">("teacher");
-  const [teacherForm, setTeacherForm] = useState({ name: "" });
+  const [activeTab, setActiveTab] = useState<Role>("teacher");
+  const [adminForm, setAdminForm] = useState({ name: "", password: "" });
+  const [teacherForm, setTeacherForm] = useState({ name: "", password: "" });
   const [studentForm, setStudentForm] = useState({
     name: "",
     phone: "",
     groupName: "",
+    password: "",
   });
 
-  const handleTeacherLogin = async () => {
-    if (!teacherForm.name.trim()) {
-      alert("请输入姓名");
-      return;
+  const handleLogin = async () => {
+    let payload: { role: Role; name: string; password: string; phone?: string; groupName?: string } | null = null;
+
+    if (activeTab === "admin") {
+      if (!adminForm.name.trim() || !adminForm.password.trim()) {
+        alert("请输入用户名和密码");
+        return;
+      }
+      payload = { role: "admin", name: adminForm.name.trim(), password: adminForm.password };
+    } else if (activeTab === "teacher") {
+      if (!teacherForm.name.trim() || !teacherForm.password.trim()) {
+        alert("请输入姓名和密码");
+        return;
+      }
+      payload = { role: "teacher", name: teacherForm.name.trim(), password: teacherForm.password };
+    } else {
+      if (
+        !studentForm.name.trim() ||
+        !studentForm.phone.trim() ||
+        !studentForm.groupName.trim() ||
+        !studentForm.password.trim()
+      ) {
+        alert("请填写完整信息");
+        return;
+      }
+      payload = {
+        role: "student",
+        name: studentForm.name.trim(),
+        password: studentForm.password,
+        phone: studentForm.phone.trim(),
+        groupName: studentForm.groupName.trim(),
+      };
     }
 
     setLoading(true);
@@ -38,10 +72,7 @@ export default function LoginPage() {
       const res = await fetch("/api/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          role: "teacher",
-          name: teacherForm.name.trim(),
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -59,51 +90,19 @@ export default function LoginPage() {
     }
   };
 
-  const handleStudentLogin = async () => {
-    if (
-      !studentForm.name.trim() ||
-      !studentForm.phone.trim() ||
-      !studentForm.groupName.trim()
-    ) {
-      alert("请填写完整信息");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const res = await fetch("/api/auth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          role: "student",
-          name: studentForm.name.trim(),
-          phone: studentForm.phone.trim(),
-          groupName: studentForm.groupName.trim(),
-        }),
-      });
-
-      const data = await res.json();
-      if (data.success) {
-        localStorage.setItem("user", JSON.stringify(data.user));
-        router.push("/");
-      } else {
-        alert(data.error || "登录失败");
-      }
-    } catch (error) {
-      console.error("登录失败:", error);
-      alert("登录失败，请重试");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const tabs: { value: Role; label: string; icon: typeof User }[] = [
+    { value: "admin", label: "管理员", icon: Shield },
+    { value: "teacher", label: "教师", icon: User },
+    { value: "student", label: "学生", icon: Users },
+  ];
 
   return (
-    <div className="min-h-screen bg-gradient-mesh flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-green-50 flex items-center justify-center p-4 relative overflow-hidden">
       {/* 装饰性背景 */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-200/20 rounded-full blur-3xl animate-float" />
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-teal-200/20 rounded-full blur-3xl animate-float delay-500" />
-        <div className="absolute top-1/3 right-1/3 w-64 h-64 bg-green-200/20 rounded-full blur-3xl animate-float delay-300" />
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-200/30 rounded-full blur-3xl animate-float" />
+        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-teal-200/30 rounded-full blur-3xl animate-float delay-500" />
+        <div className="absolute top-1/3 right-1/3 w-64 h-64 bg-green-200/30 rounded-full blur-3xl animate-float delay-300" />
       </div>
 
       <div className="w-full max-w-md relative z-10 animate-fade-in-up">
@@ -120,59 +119,120 @@ export default function LoginPage() {
           <h1 className="text-3xl font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-emerald-700 bg-clip-text text-transparent">
             智能项目评审系统
           </h1>
-          <p className="text-sm text-muted-foreground mt-2 flex items-center justify-center gap-1">
+          <p className="text-sm text-emerald-600 mt-2 flex items-center justify-center gap-1">
             <Sparkles className="h-3 w-3" />
             AI 驱动的多维度文档分析
           </p>
         </div>
 
-        {/* 登录卡片 */}
-        <Card className="glass shadow-2xl border-0 animate-scale-in overflow-hidden">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-center text-lg">选择登录身份</CardTitle>
+        {/* 登录卡片 - 降低透明度，提高可读性 */}
+        <Card className="bg-white/95 backdrop-blur-sm shadow-2xl border border-emerald-100 animate-scale-in overflow-hidden">
+          <CardHeader className="pb-2 bg-gradient-to-r from-emerald-50 to-teal-50">
+            <CardTitle className="text-center text-lg text-emerald-800">选择登录身份</CardTitle>
           </CardHeader>
-          <CardContent>
-            {/* 自定义滑动切换按钮 */}
+          <CardContent className="pt-4">
+            {/* 自定义滑动切换按钮 - 提高对比度 */}
             <div className="relative mb-6">
               {/* 滑动背景指示器 */}
               <div
-                className="absolute top-0 left-0 w-1/2 h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-lg shadow-lg transition-transform duration-300 ease-out"
+                className="absolute top-0 left-0 w-1/3 h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-lg shadow-lg transition-transform duration-300 ease-out"
                 style={{
-                  transform: activeTab === "student" ? "translateX(100%)" : "translateX(0)",
+                  transform:
+                    activeTab === "teacher"
+                      ? "translateX(100%)"
+                      : activeTab === "student"
+                      ? "translateX(200%)"
+                      : "translateX(0)",
                 }}
               />
-              
-              {/* 按钮容器 */}
-              <div className="relative flex glass rounded-lg p-1">
-                <button
-                  onClick={() => setActiveTab("teacher")}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-md transition-colors duration-300 relative z-10 ${
-                    activeTab === "teacher" ? "text-white" : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <User className="h-4 w-4" />
-                  <span className="font-medium">教师</span>
-                </button>
-                <button
-                  onClick={() => setActiveTab("student")}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-md transition-colors duration-300 relative z-10 ${
-                    activeTab === "student" ? "text-white" : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <Users className="h-4 w-4" />
-                  <span className="font-medium">学生</span>
-                </button>
+
+              {/* 按钮容器 - 使用实色背景提高对比度 */}
+              <div className="relative flex bg-gray-200 rounded-lg p-1">
+                {tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  return (
+                    <button
+                      key={tab.value}
+                      onClick={() => setActiveTab(tab.value)}
+                      className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-md transition-colors duration-300 relative z-10 ${
+                        activeTab === tab.value
+                          ? "text-white font-semibold"
+                          : "text-gray-700 hover:text-gray-900"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                      <span className="text-sm">{tab.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             {/* 内容区域 */}
-            <div className="relative overflow-hidden">
+            <div className="relative overflow-hidden min-h-[280px]">
+              {/* 管理员登录 */}
+              <div
+                className={`transition-all duration-300 ease-out ${
+                  activeTab === "admin"
+                    ? "opacity-100 translate-x-0"
+                    : "opacity-0 -translate-x-4 absolute inset-0 pointer-events-none"
+                }`}
+              >
+                <div className="space-y-4">
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-gradient-to-r from-red-50 to-orange-50 border border-red-100">
+                    <Shield className="h-5 w-5 text-red-500 flex-shrink-0" />
+                    <p className="text-sm text-red-700">
+                      管理员可以管理所有用户、设置密码、分配权限
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="adminName" className="text-gray-700 font-medium">
+                      用户名
+                    </Label>
+                    <Input
+                      id="adminName"
+                      placeholder="请输入管理员用户名"
+                      value={adminForm.name}
+                      onChange={(e) => setAdminForm({ ...adminForm, name: e.target.value })}
+                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="adminPassword" className="text-gray-700 font-medium">
+                      <Lock className="h-3 w-3 inline mr-1" />
+                      密码
+                    </Label>
+                    <Input
+                      id="adminPassword"
+                      type="password"
+                      placeholder="请输入密码"
+                      value={adminForm.password}
+                      onChange={(e) => setAdminForm({ ...adminForm, password: e.target.value })}
+                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
+                      onKeyDown={(e) => e.key === "Enter" && handleLogin()}
+                    />
+                  </div>
+                  <Button
+                    onClick={handleLogin}
+                    disabled={loading}
+                    className="w-full bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 shadow-lg transition-all duration-300"
+                  >
+                    {loading ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <Shield className="h-4 w-4 mr-2" />
+                    )}
+                    管理员登录
+                  </Button>
+                </div>
+              </div>
+
               {/* 教师登录 */}
               <div
                 className={`transition-all duration-300 ease-out ${
                   activeTab === "teacher"
                     ? "opacity-100 translate-x-0"
-                    : "opacity-0 -translate-x-4 absolute inset-0 pointer-events-none"
+                    : "opacity-0 translate-x-4 absolute inset-0 pointer-events-none"
                 }`}
               >
                 <div className="space-y-4">
@@ -183,24 +243,36 @@ export default function LoginPage() {
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="teacherName" className="text-emerald-700">
+                    <Label htmlFor="teacherName" className="text-gray-700 font-medium">
                       姓名
                     </Label>
                     <Input
                       id="teacherName"
                       placeholder="请输入您的姓名"
                       value={teacherForm.name}
-                      onChange={(e) =>
-                        setTeacherForm({ name: e.target.value })
-                      }
-                      className="border-emerald-200 focus:border-emerald-400 focus:ring-emerald-400"
-                      onKeyDown={(e) => e.key === "Enter" && handleTeacherLogin()}
+                      onChange={(e) => setTeacherForm({ ...teacherForm, name: e.target.value })}
+                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="teacherPassword" className="text-gray-700 font-medium">
+                      <Lock className="h-3 w-3 inline mr-1" />
+                      密码
+                    </Label>
+                    <Input
+                      id="teacherPassword"
+                      type="password"
+                      placeholder="请输入密码"
+                      value={teacherForm.password}
+                      onChange={(e) => setTeacherForm({ ...teacherForm, password: e.target.value })}
+                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
+                      onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                     />
                   </div>
                   <Button
-                    onClick={handleTeacherLogin}
+                    onClick={handleLogin}
                     disabled={loading}
-                    className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300 btn-ripple"
+                    className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg transition-all duration-300"
                   >
                     {loading ? (
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
@@ -228,21 +300,19 @@ export default function LoginPage() {
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="studentName" className="text-emerald-700">
+                    <Label htmlFor="studentName" className="text-gray-700 font-medium">
                       姓名
                     </Label>
                     <Input
                       id="studentName"
                       placeholder="请输入您的姓名"
                       value={studentForm.name}
-                      onChange={(e) =>
-                        setStudentForm({ ...studentForm, name: e.target.value })
-                      }
-                      className="border-emerald-200 focus:border-emerald-400 focus:ring-emerald-400"
+                      onChange={(e) => setStudentForm({ ...studentForm, name: e.target.value })}
+                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="phone" className="text-emerald-700">
+                    <Label htmlFor="phone" className="text-gray-700 font-medium">
                       <Phone className="h-3 w-3 inline mr-1" />
                       电话
                     </Label>
@@ -250,14 +320,12 @@ export default function LoginPage() {
                       id="phone"
                       placeholder="请输入您的电话号码"
                       value={studentForm.phone}
-                      onChange={(e) =>
-                        setStudentForm({ ...studentForm, phone: e.target.value })
-                      }
-                      className="border-emerald-200 focus:border-emerald-400 focus:ring-emerald-400"
+                      onChange={(e) => setStudentForm({ ...studentForm, phone: e.target.value })}
+                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="groupName" className="text-emerald-700">
+                    <Label htmlFor="groupName" className="text-gray-700 font-medium">
                       小组名称
                     </Label>
                     <Input
@@ -265,19 +333,32 @@ export default function LoginPage() {
                       placeholder="请输入您的小组名称"
                       value={studentForm.groupName}
                       onChange={(e) =>
-                        setStudentForm({
-                          ...studentForm,
-                          groupName: e.target.value,
-                        })
+                        setStudentForm({ ...studentForm, groupName: e.target.value })
                       }
-                      className="border-emerald-200 focus:border-emerald-400 focus:ring-emerald-400"
-                      onKeyDown={(e) => e.key === "Enter" && handleStudentLogin()}
+                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="studentPassword" className="text-gray-700 font-medium">
+                      <Lock className="h-3 w-3 inline mr-1" />
+                      密码
+                    </Label>
+                    <Input
+                      id="studentPassword"
+                      type="password"
+                      placeholder="请输入密码"
+                      value={studentForm.password}
+                      onChange={(e) =>
+                        setStudentForm({ ...studentForm, password: e.target.value })
+                      }
+                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
+                      onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                     />
                   </div>
                   <Button
-                    onClick={handleStudentLogin}
+                    onClick={handleLogin}
                     disabled={loading}
-                    className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300 btn-ripple"
+                    className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg transition-all duration-300"
                   >
                     {loading ? (
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
@@ -292,8 +373,8 @@ export default function LoginPage() {
           </CardContent>
         </Card>
 
-        <p className="text-center text-xs text-muted-foreground mt-6">
-          首次登录将自动创建账户
+        <p className="text-center text-xs text-gray-500 mt-6">
+          首次登录请联系管理员设置账户和密码
         </p>
       </div>
     </div>

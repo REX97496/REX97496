@@ -1,58 +1,117 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseClient } from "@/storage/database/supabase-client";
+import { createHash } from "crypto";
 
-// 登录/注册
+// 密码哈希函数（使用 SHA-256）
+function hashPassword(password: string): string {
+  return createHash("sha256").update(password).digest("hex");
+}
+
+// 验证密码
+function verifyPassword(password: string, hash: string): boolean {
+  return hashPassword(password) === hash;
+}
+
+// 默认管理员凭据
+const DEFAULT_ADMIN = {
+  name: "admin",
+  password: "admin123",
+};
+
+// 登录验证
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { role, name, phone, groupName } = body;
+    const { role, name, password, phone, groupName } = body;
 
-    if (!role || !name) {
+    if (!role || !name || !password) {
       return NextResponse.json({ error: "缺少必要参数" }, { status: 400 });
     }
 
     const client = getSupabaseClient();
 
+    // 管理员登录
+    if (role === "admin") {
+      // 检查是否有管理员存在
+      const { data: existingAdmins, error: countError } = await client
+        .from("users")
+        .select("id")
+        .eq("role", "admin");
+
+      // 如果没有管理员，自动创建默认管理员
+      if (!countError && (!existingAdmins || existingAdmins.length === 0)) {
+        if (name === DEFAULT_ADMIN.name && password === DEFAULT_ADMIN.password) {
+          const { data: newAdmin, error: createError } = await client
+            .from("users")
+            .insert({
+              name: DEFAULT_ADMIN.name,
+              role: "admin",
+              password_hash: hashPassword(DEFAULT_ADMIN.password),
+            })
+            .select()
+            .single();
+
+          if (!createError && newAdmin) {
+            const { password_hash, ...userWithoutPassword } = newAdmin;
+            return NextResponse.json({
+              success: true,
+              user: userWithoutPassword,
+              isFirstLogin: true,
+            });
+          }
+        }
+      }
+
+      const { data: admin, error: searchError } = await client
+        .from("users")
+        .select("*")
+        .eq("name", name)
+        .eq("role", "admin")
+        .single();
+
+      if (searchError) {
+        if (searchError.code === "PGRST116") {
+          return NextResponse.json({ error: "管理员账户不存在" }, { status: 401 });
+        }
+        throw new Error(`查询失败: ${searchError.message}`);
+      }
+
+      if (!admin.password_hash || !verifyPassword(password, admin.password_hash)) {
+        return NextResponse.json({ error: "密码错误" }, { status: 401 });
+      }
+
+      // 返回用户信息（不含密码哈希）
+      const { password_hash, ...userWithoutPassword } = admin;
+      return NextResponse.json({
+        success: true,
+        user: userWithoutPassword,
+      });
+    }
+
     // 教师登录
     if (role === "teacher") {
-      // 查找教师
-      const { data: existingTeacher, error: searchError } = await client
+      const { data: teacher, error: searchError } = await client
         .from("users")
         .select("*")
         .eq("name", name)
         .eq("role", "teacher")
         .single();
 
-      if (searchError && searchError.code !== "PGRST116") {
+      if (searchError) {
+        if (searchError.code === "PGRST116") {
+          return NextResponse.json({ error: "教师账户不存在，请联系管理员创建账户" }, { status: 401 });
+        }
         throw new Error(`查询失败: ${searchError.message}`);
       }
 
-      // 如果教师不存在，创建新教师
-      if (!existingTeacher) {
-        const { data: newTeacher, error: createError } = await client
-          .from("users")
-          .insert({
-            name,
-            role: "teacher",
-          })
-          .select()
-          .single();
-
-        if (createError) {
-          throw new Error(`创建教师失败: ${createError.message}`);
-        }
-
-        return NextResponse.json({
-          success: true,
-          user: newTeacher,
-          isNewUser: true,
-        });
+      if (!teacher.password_hash || !verifyPassword(password, teacher.password_hash)) {
+        return NextResponse.json({ error: "密码错误" }, { status: 401 });
       }
 
+      const { password_hash, ...userWithoutPassword } = teacher;
       return NextResponse.json({
         success: true,
-        user: existingTeacher,
-        isNewUser: false,
+        user: userWithoutPassword,
       });
     }
 
@@ -65,29 +124,22 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // 查找或创建小组
-      let groupId: string;
+      // 查找小组
       const { data: existingGroup, error: groupSearchError } = await client
         .from("groups")
         .select("id")
         .eq("name", groupName)
         .single();
 
-      if (groupSearchError && groupSearchError.code !== "PGRST116") {
+      if (groupSearchError) {
+        if (groupSearchError.code === "PGRST116") {
+          return NextResponse.json({ error: "小组不存在，请联系教师先创建小组" }, { status: 400 });
+        }
         throw new Error(`查询小组失败: ${groupSearchError.message}`);
       }
 
-      if (!existingGroup) {
-        return NextResponse.json(
-          { error: "小组不存在，请联系教师先创建小组" },
-          { status: 400 }
-        );
-      }
-
-      groupId = existingGroup.id;
-
       // 查找学生
-      const { data: existingStudent, error: searchError } = await client
+      const { data: student, error: searchError } = await client
         .from("users")
         .select("*")
         .eq("name", name)
@@ -95,46 +147,29 @@ export async function POST(request: NextRequest) {
         .eq("role", "student")
         .single();
 
-      if (searchError && searchError.code !== "PGRST116") {
+      if (searchError) {
+        if (searchError.code === "PGRST116") {
+          return NextResponse.json({ error: "学生账户不存在，请联系管理员创建账户" }, { status: 401 });
+        }
         throw new Error(`查询失败: ${searchError.message}`);
       }
 
-      // 如果学生不存在，创建新学生
-      if (!existingStudent) {
-        const { data: newStudent, error: createError } = await client
-          .from("users")
-          .insert({
-            name,
-            role: "student",
-            phone,
-            group_id: groupId,
-          })
-          .select()
-          .single();
-
-        if (createError) {
-          throw new Error(`创建学生失败: ${createError.message}`);
-        }
-
-        return NextResponse.json({
-          success: true,
-          user: newStudent,
-          isNewUser: true,
-        });
-      }
-
       // 验证小组是否匹配
-      if (existingStudent.group_id !== groupId) {
+      if (student.group_id !== existingGroup.id) {
         return NextResponse.json(
           { error: "小组名与账户不匹配，请确认小组名是否正确" },
           { status: 400 }
         );
       }
 
+      if (!student.password_hash || !verifyPassword(password, student.password_hash)) {
+        return NextResponse.json({ error: "密码错误" }, { status: 401 });
+      }
+
+      const { password_hash, ...userWithoutPassword } = student;
       return NextResponse.json({
         success: true,
-        user: existingStudent,
-        isNewUser: false,
+        user: userWithoutPassword,
       });
     }
 
@@ -164,8 +199,13 @@ export async function GET(request: NextRequest) {
       .from("users")
       .select(
         `
-        *,
-        groups (*)
+        id,
+        name,
+        role,
+        phone,
+        group_id,
+        created_at,
+        groups (id, name, description)
       `
       )
       .eq("id", userId)

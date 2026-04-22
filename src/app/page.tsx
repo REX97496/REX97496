@@ -59,6 +59,7 @@ import {
   MessageSquare,
   UserPlus,
   GraduationCap,
+  Shield,
 } from "lucide-react";
 
 interface User {
@@ -145,6 +146,7 @@ export default function Home() {
   const [analyses, setAnalyses] = useState<Analysis[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
+  const [allUsers, setAllUsers] = useState<User[]>([]);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -174,6 +176,19 @@ export default function Home() {
   // 评论
   const [commentContent, setCommentContent] = useState("");
 
+  // 用户管理
+  const [newUser, setNewUser] = useState({
+    name: "",
+    role: "student" as "teacher" | "student",
+    password: "",
+    phone: "",
+    groupId: "",
+  });
+  const [createUserDialogOpen, setCreateUserDialogOpen] = useState(false);
+  const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [editPassword, setEditPassword] = useState("");
+
   // 检查登录状态
   useEffect(() => {
     const userData = localStorage.getItem("user");
@@ -196,7 +211,25 @@ export default function Home() {
     setLoading(true);
     try {
       // 根据角色加载不同的数据
-      if (user.role === "teacher") {
+      if (user.role === "admin") {
+        // 管理员：加载所有数据
+        const [groupsRes, projectsRes, analysesRes, usersRes] = await Promise.all([
+          fetch("/api/groups"),
+          fetch("/api/projects"),
+          fetch("/api/analyze"),
+          fetch(`/api/users?adminId=${user.id}`),
+        ]);
+
+        const groupsData = await groupsRes.json();
+        const projectsData = await projectsRes.json();
+        const analysesData = await analysesRes.json();
+        const usersData = await usersRes.json();
+
+        if (groupsData.groups) setGroups(groupsData.groups);
+        if (projectsData.projects) setProjects(projectsData.projects);
+        if (analysesData.analyses) setAnalyses(analysesData.analyses);
+        if (usersData.users) setAllUsers(usersData.users);
+      } else if (user.role === "teacher") {
         // 教师：加载所有小组、项目和评分
         const [groupsRes, projectsRes, analysesRes] = await Promise.all([
           fetch(`/api/groups?createdBy=${user.id}`),
@@ -265,6 +298,83 @@ export default function Home() {
   const handleLogout = () => {
     localStorage.removeItem("user");
     router.push("/login");
+  };
+
+  // 创建用户（管理员功能）
+  const createUser = async () => {
+    if (!user || !newUser.name || !newUser.password) return;
+
+    try {
+      const res = await fetch("/api/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          adminId: user.id,
+          name: newUser.name,
+          role: newUser.role,
+          password: newUser.password,
+          phone: newUser.phone || null,
+          groupId: newUser.groupId || null,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setCreateUserDialogOpen(false);
+        setNewUser({ name: "", role: "student", password: "", phone: "", groupId: "" });
+        fetchData();
+      } else {
+        alert(data.error || "创建失败");
+      }
+    } catch (error) {
+      console.error("创建用户失败:", error);
+    }
+  };
+
+  // 更新用户密码
+  const updateUserPassword = async () => {
+    if (!user || !editingUser || !editPassword) return;
+
+    try {
+      const res = await fetch("/api/users", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          adminId: user.id,
+          userId: editingUser.id,
+          password: editPassword,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setEditUserDialogOpen(false);
+        setEditingUser(null);
+        setEditPassword("");
+        fetchData();
+      } else {
+        alert(data.error || "更新失败");
+      }
+    } catch (error) {
+      console.error("更新用户失败:", error);
+    }
+  };
+
+  // 删除用户
+  const deleteUser = async (userId: string) => {
+    if (!user) return;
+
+    try {
+      const res = await fetch(`/api/users?adminId=${user.id}&userId=${userId}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchData();
+      } else {
+        alert(data.error || "删除失败");
+      }
+    } catch (error) {
+      console.error("删除用户失败:", error);
+    }
   };
 
   // 创建小组
@@ -541,9 +651,18 @@ export default function Home() {
             <div className="flex items-center gap-3">
               <Badge
                 variant="outline"
-                className="border-emerald-200 text-emerald-700"
+                className={
+                  user.role === "admin"
+                    ? "border-red-200 text-red-700"
+                    : "border-emerald-200 text-emerald-700"
+                }
               >
-                {user.role === "teacher" ? (
+                {user.role === "admin" ? (
+                  <>
+                    <Settings className="h-3 w-3 mr-1" />
+                    管理员
+                  </>
+                ) : user.role === "teacher" ? (
                   <>
                     <GraduationCap className="h-3 w-3 mr-1" />
                     教师
@@ -564,14 +683,16 @@ export default function Home() {
                     <User className="h-4 w-4 text-emerald-700" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56 glass" align="end">
+                <DropdownMenuContent className="w-56 bg-white border border-gray-200" align="end">
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
                       <p className="text-sm font-medium leading-none">
                         {user.name}
                       </p>
-                      <p className="text-xs leading-none text-muted-foreground">
-                        {user.role === "teacher"
+                      <p className="text-xs leading-none text-gray-500">
+                        {user.role === "admin"
+                          ? "管理员账号"
+                          : user.role === "teacher"
                           ? "教师账号"
                           : user.groups?.name || "未加入小组"}
                       </p>
@@ -591,7 +712,367 @@ export default function Home() {
 
       {/* 主内容 */}
       <main className="container mx-auto px-4 py-4 relative z-10">
-        {user.role === "teacher" ? (
+        {user.role === "admin" ? (
+          // 管理员视图
+          <Tabs defaultValue="users" className="space-y-4">
+            <TabsList className="glass grid w-full grid-cols-3 max-w-lg mx-auto">
+              <TabsTrigger
+                value="users"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-orange-500 data-[state=active]:text-white transition-all duration-300"
+              >
+                <UserPlus className="h-4 w-4 mr-2" />
+                用户管理
+              </TabsTrigger>
+              <TabsTrigger
+                value="groups"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-orange-500 data-[state=active]:text-white transition-all duration-300"
+              >
+                <Users className="h-4 w-4 mr-2" />
+                小组管理
+              </TabsTrigger>
+              <TabsTrigger
+                value="scores"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-orange-500 data-[state=active]:text-white transition-all duration-300"
+              >
+                <BarChart3 className="h-4 w-4 mr-2" />
+                评分排行
+              </TabsTrigger>
+            </TabsList>
+
+            {/* 用户管理 */}
+            <TabsContent value="users" className="animate-fade-in-up">
+              <Card className="bg-white shadow-lg border border-gray-200">
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="flex items-center gap-2 text-gray-800">
+                      <UserPlus className="h-5 w-5 text-red-500" />
+                      用户管理
+                    </CardTitle>
+                    <Dialog
+                      open={createUserDialogOpen}
+                      onOpenChange={setCreateUserDialogOpen}
+                    >
+                      <DialogTrigger asChild>
+                        <Button className="bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 shadow-lg transition-all duration-300">
+                          <Plus className="h-4 w-4 mr-2" />
+                          创建用户
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="bg-white max-w-md animate-scale-in">
+                        <DialogHeader>
+                          <DialogTitle className="text-xl text-gray-800">
+                            创建用户
+                          </DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                          <div className="space-y-2">
+                            <Label className="text-gray-700">姓名</Label>
+                            <Input
+                              value={newUser.name}
+                              onChange={(e) =>
+                                setNewUser({ ...newUser, name: e.target.value })
+                              }
+                              placeholder="请输入姓名"
+                              className="border-gray-300 focus:border-red-400"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label className="text-gray-700">角色</Label>
+                            <select
+                              value={newUser.role}
+                              onChange={(e) =>
+                                setNewUser({
+                                  ...newUser,
+                                  role: e.target.value as "teacher" | "student",
+                                })
+                              }
+                              className="w-full h-10 px-3 rounded-md border border-gray-300 focus:border-red-400 focus:outline-none"
+                            >
+                              <option value="student">学生</option>
+                              <option value="teacher">教师</option>
+                            </select>
+                          </div>
+                          <div className="space-y-2">
+                            <Label className="text-gray-700">密码</Label>
+                            <Input
+                              type="password"
+                              value={newUser.password}
+                              onChange={(e) =>
+                                setNewUser({ ...newUser, password: e.target.value })
+                              }
+                              placeholder="请输入密码"
+                              className="border-gray-300 focus:border-red-400"
+                            />
+                          </div>
+                          {newUser.role === "student" && (
+                            <>
+                              <div className="space-y-2">
+                                <Label className="text-gray-700">电话</Label>
+                                <Input
+                                  value={newUser.phone}
+                                  onChange={(e) =>
+                                    setNewUser({ ...newUser, phone: e.target.value })
+                                  }
+                                  placeholder="请输入电话"
+                                  className="border-gray-300 focus:border-red-400"
+                                />
+                              </div>
+                              <div className="space-y-2">
+                                <Label className="text-gray-700">所属小组</Label>
+                                <select
+                                  value={newUser.groupId}
+                                  onChange={(e) =>
+                                    setNewUser({ ...newUser, groupId: e.target.value })
+                                  }
+                                  className="w-full h-10 px-3 rounded-md border border-gray-300 focus:border-red-400 focus:outline-none"
+                                >
+                                  <option value="">请选择小组</option>
+                                  {groups.map((g) => (
+                                    <option key={g.id} value={g.id}>
+                                      {g.name}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                        <DialogFooter>
+                          <Button
+                            onClick={createUser}
+                            className="bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600"
+                          >
+                            创建
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {allUsers.length === 0 ? (
+                    <div className="text-center py-12 text-gray-500">
+                      <User className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                      <p>暂无用户</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {allUsers.map((u, index) => (
+                        <div
+                          key={u.id}
+                          className="p-4 rounded-xl bg-gray-50 border border-gray-200 hover:bg-white hover:shadow-md transition-all duration-300"
+                          style={{ animationDelay: `${index * 50}ms` }}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div
+                                className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                                  u.role === "teacher"
+                                    ? "bg-blue-100 text-blue-600"
+                                    : "bg-purple-100 text-purple-600"
+                                }`}
+                              >
+                                {u.role === "teacher" ? (
+                                  <GraduationCap className="h-5 w-5" />
+                                ) : (
+                                  <Users className="h-5 w-5" />
+                                )}
+                              </div>
+                              <div>
+                                <p className="font-medium text-gray-800">{u.name}</p>
+                                <p className="text-sm text-gray-500">
+                                  {u.role === "teacher" ? "教师" : `学生 - ${u.groups?.name || "未分配小组"}`}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Dialog
+                                open={editUserDialogOpen && editingUser?.id === u.id}
+                                onOpenChange={(open) => {
+                                  setEditUserDialogOpen(open);
+                                  if (open) setEditingUser(u);
+                                  else {
+                                    setEditingUser(null);
+                                    setEditPassword("");
+                                  }
+                                }}
+                              >
+                                <DialogTrigger asChild>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="border-gray-300 text-gray-700 hover:bg-gray-100"
+                                    onClick={() => setEditingUser(u)}
+                                  >
+                                    修改密码
+                                  </Button>
+                                </DialogTrigger>
+                                <DialogContent className="bg-white max-w-sm animate-scale-in">
+                                  <DialogHeader>
+                                    <DialogTitle className="text-gray-800">
+                                      修改 {u.name} 的密码
+                                    </DialogTitle>
+                                  </DialogHeader>
+                                  <div className="space-y-4 py-4">
+                                    <div className="space-y-2">
+                                      <Label className="text-gray-700">新密码</Label>
+                                      <Input
+                                        type="password"
+                                        value={editPassword}
+                                        onChange={(e) => setEditPassword(e.target.value)}
+                                        placeholder="请输入新密码"
+                                        className="border-gray-300 focus:border-red-400"
+                                      />
+                                    </div>
+                                  </div>
+                                  <DialogFooter>
+                                    <Button
+                                      onClick={updateUserPassword}
+                                      className="bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600"
+                                    >
+                                      保存
+                                    </Button>
+                                  </DialogFooter>
+                                </DialogContent>
+                              </Dialog>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="border-red-200 text-red-600 hover:bg-red-50"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent className="bg-white">
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>确认删除</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      确定要删除用户 {u.name} 吗？此操作不可撤销。
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>取消</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      onClick={() => deleteUser(u.id)}
+                                      className="bg-red-500 hover:bg-red-600"
+                                    >
+                                      删除
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* 小组管理（管理员） */}
+            <TabsContent value="groups" className="animate-fade-in-up">
+              <Card className="bg-white shadow-lg border border-gray-200">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-gray-800">
+                    <Users className="h-5 w-5 text-red-500" />
+                    小组列表
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {groups.length === 0 ? (
+                    <div className="text-center py-12 text-gray-500">
+                      <Users className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                      <p>暂无小组</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {groups.map((group) => (
+                        <div
+                          key={group.id}
+                          className="p-4 rounded-xl bg-gray-50 border border-gray-200"
+                        >
+                          <h3 className="font-medium text-gray-800">{group.name}</h3>
+                          <p className="text-sm text-gray-500 mt-1">
+                            {group.description || "暂无描述"}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* 评分排行（管理员） */}
+            <TabsContent value="scores" className="animate-fade-in-up">
+              <Card className="bg-white shadow-lg border border-gray-200">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-gray-800">
+                    <BarChart3 className="h-5 w-5 text-red-500" />
+                    评分排行
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {analyses.length === 0 ? (
+                    <div className="text-center py-12 text-gray-500">
+                      <BarChart3 className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                      <p>暂无评分数据</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {analyses
+                        .sort(
+                          (a, b) =>
+                            parseFloat(b.total_score) - parseFloat(a.total_score)
+                        )
+                        .map((analysis, index) => (
+                          <div
+                            key={analysis.id}
+                            className="p-4 rounded-xl bg-gray-50 border border-gray-200"
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-3">
+                                <div
+                                  className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
+                                    index === 0
+                                      ? "bg-yellow-100 text-yellow-600"
+                                      : index === 1
+                                      ? "bg-gray-200 text-gray-600"
+                                      : index === 2
+                                      ? "bg-orange-100 text-orange-600"
+                                      : "bg-gray-100 text-gray-500"
+                                  }`}
+                                >
+                                  #{index + 1}
+                                </div>
+                                <div>
+                                  <p className="font-medium text-gray-800">
+                                    {analysis.projects?.name || "-"}
+                                  </p>
+                                  <p className="text-sm text-gray-500">
+                                    {analysis.projects?.groups?.name || "-"}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                <p className="text-2xl font-bold text-gray-800">
+                                  {parseFloat(analysis.total_score).toFixed(1)}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        ) : user.role === "teacher" ? (
           // 教师视图
           <Tabs defaultValue="groups" className="space-y-4">
             <TabsList className="glass grid w-full grid-cols-3 max-w-lg mx-auto">
