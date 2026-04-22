@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   GraduationCap,
   Users,
@@ -20,6 +19,7 @@ import {
 export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState<"teacher" | "student">("teacher");
   const [teacherForm, setTeacherForm] = useState({ name: "" });
   const [studentForm, setStudentForm] = useState({
     name: "",
@@ -46,7 +46,6 @@ export default function LoginPage() {
 
       const data = await res.json();
       if (data.success) {
-        // 保存用户信息到 localStorage
         localStorage.setItem("user", JSON.stringify(data.user));
         router.push("/");
       } else {
@@ -128,34 +127,57 @@ export default function LoginPage() {
         </div>
 
         {/* 登录卡片 */}
-        <Card className="glass shadow-2xl border-0 animate-scale-in">
+        <Card className="glass shadow-2xl border-0 animate-scale-in overflow-hidden">
           <CardHeader className="pb-2">
             <CardTitle className="text-center text-lg">选择登录身份</CardTitle>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="teacher" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-6 glass">
-                <TabsTrigger
-                  value="teacher"
-                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
+            {/* 自定义滑动切换按钮 */}
+            <div className="relative mb-6">
+              {/* 滑动背景指示器 */}
+              <div
+                className="absolute top-0 left-0 w-1/2 h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-lg shadow-lg transition-transform duration-300 ease-out"
+                style={{
+                  transform: activeTab === "student" ? "translateX(100%)" : "translateX(0)",
+                }}
+              />
+              
+              {/* 按钮容器 */}
+              <div className="relative flex glass rounded-lg p-1">
+                <button
+                  onClick={() => setActiveTab("teacher")}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-md transition-colors duration-300 relative z-10 ${
+                    activeTab === "teacher" ? "text-white" : "text-muted-foreground hover:text-foreground"
+                  }`}
                 >
-                  <User className="h-4 w-4 mr-2" />
-                  教师
-                </TabsTrigger>
-                <TabsTrigger
-                  value="student"
-                  className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
+                  <User className="h-4 w-4" />
+                  <span className="font-medium">教师</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab("student")}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-md transition-colors duration-300 relative z-10 ${
+                    activeTab === "student" ? "text-white" : "text-muted-foreground hover:text-foreground"
+                  }`}
                 >
-                  <Users className="h-4 w-4 mr-2" />
-                  学生
-                </TabsTrigger>
-              </TabsList>
+                  <Users className="h-4 w-4" />
+                  <span className="font-medium">学生</span>
+                </button>
+              </div>
+            </div>
 
+            {/* 内容区域 */}
+            <div className="relative overflow-hidden">
               {/* 教师登录 */}
-              <TabsContent value="teacher" className="animate-fade-in-up">
+              <div
+                className={`transition-all duration-300 ease-out ${
+                  activeTab === "teacher"
+                    ? "opacity-100 translate-x-0"
+                    : "opacity-0 -translate-x-4 absolute inset-0 pointer-events-none"
+                }`}
+              >
                 <div className="space-y-4">
                   <div className="flex items-center gap-3 p-3 rounded-lg bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-100">
-                    <BookOpen className="h-5 w-5 text-blue-500" />
+                    <BookOpen className="h-5 w-5 text-blue-500 flex-shrink-0" />
                     <p className="text-sm text-blue-700">
                       教师可以创建小组、管理学生、评论项目成果
                     </p>
@@ -188,13 +210,19 @@ export default function LoginPage() {
                     教师登录
                   </Button>
                 </div>
-              </TabsContent>
+              </div>
 
               {/* 学生登录 */}
-              <TabsContent value="student" className="animate-fade-in-up">
+              <div
+                className={`transition-all duration-300 ease-out ${
+                  activeTab === "student"
+                    ? "opacity-100 translate-x-0"
+                    : "opacity-0 translate-x-4 absolute inset-0 pointer-events-none"
+                }`}
+              >
                 <div className="space-y-4">
                   <div className="flex items-center gap-3 p-3 rounded-lg bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-100">
-                    <Users className="h-5 w-5 text-purple-500" />
+                    <Users className="h-5 w-5 text-purple-500 flex-shrink-0" />
                     <p className="text-sm text-purple-700">
                       学生可以上传文档、查看分析结果、管理小组项目
                     </p>
@@ -259,8 +287,8 @@ export default function LoginPage() {
                     学生登录
                   </Button>
                 </div>
-              </TabsContent>
-            </Tabs>
+              </div>
+            </div>
           </CardContent>
         </Card>
 

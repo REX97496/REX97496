@@ -204,7 +204,7 @@ export async function GET(request: NextRequest) {
       .select(
         `
         *,
-        projects (name, group_name),
+        projects (name, group_id, groups (name)),
         documents (file_name, file_type)
       `
       )
