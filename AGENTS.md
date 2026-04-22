@@ -23,10 +23,14 @@
 ├── src/
 │   ├── app/                # 页面路由与布局
 │   │   ├── api/            # API 路由
+│   │   │   ├── auth/       # 登录认证接口
+│   │   │   ├── groups/     # 小组管理接口
 │   │   │   ├── projects/   # 项目管理接口
 │   │   │   ├── documents/  # 文档管理接口
 │   │   │   │   └── upload/ # 文件上传接口
-│   │   │   └── analyze/    # 分析接口
+│   │   │   ├── analyze/    # 分析接口
+│   │   │   └── comments/   # 评论接口
+│   │   ├── login/          # 登录页面
 │   │   ├── layout.tsx      # 根布局
 │   │   └── page.tsx        # 主页面
 │   ├── components/ui/      # Shadcn UI 组件库
@@ -41,22 +45,36 @@
 
 ## 功能模块
 
-### 1. 项目管理
-- 创建/删除/编辑项目
+### 1. 用户认证
+- 教师登录（仅姓名）
+- 学生登录（姓名、电话、小组名）
+- 会话管理（localStorage）
+
+### 2. 小组管理（教师）
+- 创建/删除小组
+- 查看小组成员
+- 管理小组信息
+
+### 3. 项目管理
+- 创建/删除项目
 - 项目状态管理（待分析、分析中、已完成）
 - 项目列表展示
 
-### 2. 文档管理
+### 4. 文档管理
 - 支持 PDF, DOC, DOCX, PPT, PPTX 格式
 - 文件上传到对象存储
 - 文档与项目关联
 
-### 3. 智能分析
+### 5. 智能分析
 - 四维度评分：科学性、分工合理性、准确性、创新性
 - 自动生成总分（加权平均）
 - 详细分析内容和改进建议
 
-### 4. 评分排行
+### 6. 教师评论
+- 对项目成果进行评论
+- 提供反馈建议
+
+### 7. 评分排行
 - 按总分排序展示
 - 查看详细分析报告
 
@@ -64,6 +82,12 @@
 
 | 接口 | 方法 | 说明 |
 |------|------|------|
+| /api/auth | POST | 登录/注册 |
+| /api/auth | GET | 获取用户信息 |
+| /api/groups | GET | 获取小组列表 |
+| /api/groups | POST | 创建小组 |
+| /api/groups | PUT | 更新小组 |
+| /api/groups | DELETE | 删除小组 |
 | /api/projects | GET | 获取项目列表 |
 | /api/projects | POST | 创建项目 |
 | /api/projects | PUT | 更新项目 |
@@ -73,6 +97,9 @@
 | /api/documents/upload | POST | 上传文档 |
 | /api/analyze | GET | 获取分析结果 |
 | /api/analyze | POST | 执行分析 |
+| /api/comments | GET | 获取评论列表 |
+| /api/comments | POST | 创建评论 |
+| /api/comments | DELETE | 删除评论 |
 
 ## 包管理规范
 
@@ -109,11 +136,27 @@
 
 ## 数据库 Schema
 
+### users 表
+- id: UUID 主键
+- name: 姓名
+- role: 角色 (teacher/student)
+- phone: 电话（学生）
+- group_id: 所属小组（学生）
+- created_at: 创建时间
+
+### groups 表
+- id: UUID 主键
+- name: 小组名称
+- description: 小组描述
+- created_by: 创建者（教师）
+- created_at: 创建时间
+
 ### projects 表
 - id: UUID 主键
 - name: 项目名称
 - description: 项目描述
-- group_name: 小组名称
+- group_id: 所属小组
+- created_by: 创建者（学生）
 - status: 状态 (pending/analyzing/completed)
 - created_at, updated_at: 时间戳
 
@@ -124,6 +167,7 @@
 - file_key: 对象存储key
 - file_type: 文件类型
 - file_size: 文件大小
+- uploaded_by: 上传者
 - created_at: 上传时间
 
 ### analyses 表
@@ -138,3 +182,10 @@
 - analysis_content: 详细分析
 - suggestions: 改进建议
 - created_at: 分析时间
+
+### comments 表
+- id: UUID 主键
+- project_id: 关联项目
+- user_id: 评论者
+- content: 评论内容
+- created_at: 评论时间

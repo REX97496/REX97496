@@ -1,4 +1,4 @@
-import { pgTable, serial, timestamp, varchar, integer, text, numeric, index } from "drizzle-orm/pg-core"
+import { pgTable, serial, timestamp, varchar, integer, text, numeric, index, boolean } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 // 保留系统表
@@ -7,6 +7,38 @@ export const healthCheck = pgTable("health_check", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 });
 
+// 用户表
+export const users = pgTable(
+	"users",
+	{
+		id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+		name: varchar("name", { length: 255 }).notNull(),
+		role: varchar("role", { length: 20 }).notNull(), // teacher, student
+		phone: varchar("phone", { length: 20 }), // 学生电话
+		group_id: varchar("group_id", { length: 36 }), // 学生所属小组
+		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	},
+	(table) => [
+		index("users_role_idx").on(table.role),
+		index("users_group_id_idx").on(table.group_id),
+	]
+);
+
+// 小组表
+export const groups = pgTable(
+	"groups",
+	{
+		id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+		name: varchar("name", { length: 255 }).notNull(),
+		description: text("description"),
+		created_by: varchar("created_by", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }), // 创建者（教师）
+		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	},
+	(table) => [
+		index("groups_created_by_idx").on(table.created_by),
+	]
+);
+
 // 项目表
 export const projects = pgTable(
 	"projects",
@@ -14,7 +46,8 @@ export const projects = pgTable(
 		id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
 		name: varchar("name", { length: 255 }).notNull(),
 		description: text("description"),
-		group_name: varchar("group_name", { length: 255 }).notNull(),
+		group_id: varchar("group_id", { length: 36 }).notNull().references(() => groups.id, { onDelete: "cascade" }),
+		created_by: varchar("created_by", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }), // 创建者（学生）
 		status: varchar("status", { length: 20 }).notNull().default("pending"), // pending, analyzing, completed
 		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 		updated_at: timestamp("updated_at", { withTimezone: true }),
@@ -22,6 +55,8 @@ export const projects = pgTable(
 	(table) => [
 		index("projects_status_idx").on(table.status),
 		index("projects_created_at_idx").on(table.created_at),
+		index("projects_group_id_idx").on(table.group_id),
+		index("projects_created_by_idx").on(table.created_by),
 	]
 );
 
@@ -35,10 +70,12 @@ export const documents = pgTable(
 		file_key: varchar("file_key", { length: 500 }).notNull(), // 对象存储key
 		file_type: varchar("file_type", { length: 50 }).notNull(), // pdf, docx, pptx等
 		file_size: integer("file_size").notNull(), // 文件大小(字节)
+		uploaded_by: varchar("uploaded_by", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }), // 上传者
 		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 	},
 	(table) => [
 		index("documents_project_id_idx").on(table.project_id),
+		index("documents_uploaded_by_idx").on(table.uploaded_by),
 	]
 );
 
@@ -64,7 +101,26 @@ export const analyses = pgTable(
 	]
 );
 
+// 评论表
+export const comments = pgTable(
+	"comments",
+	{
+		id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+		project_id: varchar("project_id", { length: 36 }).notNull().references(() => projects.id, { onDelete: "cascade" }),
+		user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }), // 评论者（教师）
+		content: text("content").notNull(), // 评论内容
+		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	},
+	(table) => [
+		index("comments_project_id_idx").on(table.project_id),
+		index("comments_user_id_idx").on(table.user_id),
+	]
+);
+
 // 类型导出
+export type User = typeof users.$inferSelect;
+export type Group = typeof groups.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type Document = typeof documents.$inferSelect;
 export type Analysis = typeof analyses.$inferSelect;
+export type Comment = typeof comments.$inferSelect;

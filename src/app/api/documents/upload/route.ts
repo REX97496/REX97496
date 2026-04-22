@@ -18,9 +18,14 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
     const projectId = formData.get("projectId") as string | null;
+    const uploadedBy = formData.get("uploadedBy") as string | null; // 上传者ID
 
     if (!file) {
       return NextResponse.json({ error: "未找到文件" }, { status: 400 });
+    }
+
+    if (!uploadedBy) {
+      return NextResponse.json({ error: "缺少上传者信息" }, { status: 400 });
     }
 
     // 验证文件类型
@@ -63,6 +68,7 @@ export async function POST(request: NextRequest) {
       file_key: fileKey,
       file_type: file.type,
       file_size: file.size,
+      uploaded_by: uploadedBy,
     };
 
     const { data, error } = await client

@@ -6,6 +6,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const id = searchParams.get("id");
+    const groupId = searchParams.get("groupId");
+    const createdBy = searchParams.get("createdBy");
 
     const client = getSupabaseClient();
 
@@ -16,6 +18,8 @@ export async function GET(request: NextRequest) {
         .select(
           `
           *,
+          groups (id, name, description),
+          users!projects_created_by_fkey (id, name),
           documents (*),
           analyses (*)
         `
@@ -36,6 +40,8 @@ export async function GET(request: NextRequest) {
       .select(
         `
         *,
+        groups (id, name),
+        users!projects_created_by_fkey (id, name),
         documents (count),
         analyses (total_score)
       `
@@ -44,6 +50,14 @@ export async function GET(request: NextRequest) {
 
     if (status) {
       query = query.eq("status", status);
+    }
+
+    if (groupId) {
+      query = query.eq("group_id", groupId);
+    }
+
+    if (createdBy) {
+      query = query.eq("created_by", createdBy);
     }
 
     const { data, error } = await query;
@@ -65,11 +79,11 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, description, group_name } = body;
+    const { name, description, groupId, createdBy } = body;
 
-    if (!name || !group_name) {
+    if (!name || !groupId || !createdBy) {
       return NextResponse.json(
-        { error: "项目名称和小组名称不能为空" },
+        { error: "项目名称、小组ID和创建者不能为空" },
         { status: 400 }
       );
     }
@@ -81,7 +95,8 @@ export async function POST(request: NextRequest) {
       .insert({
         name,
         description,
-        group_name,
+        group_id: groupId,
+        created_by: createdBy,
         status: "pending",
       })
       .select()
@@ -104,7 +119,7 @@ export async function POST(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
-    const { id, name, description, group_name, status } = body;
+    const { id, name, description, status } = body;
 
     if (!id) {
       return NextResponse.json({ error: "缺少项目ID" }, { status: 400 });
@@ -115,7 +130,6 @@ export async function PUT(request: NextRequest) {
     const updateData: Record<string, unknown> = {};
     if (name) updateData.name = name;
     if (description !== undefined) updateData.description = description;
-    if (group_name) updateData.group_name = group_name;
     if (status) updateData.status = status;
 
     const { data, error } = await client

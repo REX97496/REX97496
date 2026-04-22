@@ -5,16 +5,26 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const projectId = searchParams.get("projectId");
+    const uploadedBy = searchParams.get("uploadedBy");
 
     const client = getSupabaseClient();
 
     let query = client
       .from("documents")
-      .select("*")
+      .select(
+        `
+        *,
+        users (id, name)
+      `
+      )
       .order("created_at", { ascending: false });
 
     if (projectId) {
       query = query.eq("project_id", projectId);
+    }
+
+    if (uploadedBy) {
+      query = query.eq("uploaded_by", uploadedBy);
     }
 
     const { data, error } = await query;

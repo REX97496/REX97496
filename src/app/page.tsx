@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,14 +18,6 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -36,6 +29,14 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Upload,
   FileText,
@@ -52,16 +53,50 @@ import {
   TrendingUp,
   Award,
   Zap,
+  LogOut,
+  Settings,
+  User,
+  MessageSquare,
+  UserPlus,
+  GraduationCap,
 } from "lucide-react";
+
+interface User {
+  id: string;
+  name: string;
+  role: string;
+  phone?: string;
+  group_id?: string;
+  groups?: {
+    id: string;
+    name: string;
+  };
+}
+
+interface Group {
+  id: string;
+  name: string;
+  description: string | null;
+  members?: User[];
+}
 
 interface Project {
   id: string;
   name: string;
   description: string | null;
-  group_name: string;
+  group_id: string;
+  created_by: string;
   status: string;
   created_at: string;
-  documents?: { count: number }[];
+  groups?: {
+    id: string;
+    name: string;
+  };
+  users?: {
+    id: string;
+    name: string;
+  };
+  documents?: { count: number }[] | { id: string }[];
   analyses?: { total_score: string }[];
 }
 
@@ -86,14 +121,30 @@ interface Analysis {
   analysis_content: string;
   suggestions: string;
   created_at: string;
-  projects?: { name: string; group_name: string };
+  projects?: { name: string; groups: { name: string } };
   documents?: { file_name: string };
 }
 
+interface Comment {
+  id: string;
+  project_id: string;
+  user_id: string;
+  content: string;
+  created_at: string;
+  users?: {
+    name: string;
+    role: string;
+  };
+}
+
 export default function Home() {
+  const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [documents, setDocuments] = useState<Document[]>([]);
   const [analyses, setAnalyses] = useState<Analysis[]>([]);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [comments, setComments] = useState<Comment[]>([]);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -102,10 +153,16 @@ export default function Home() {
   // 新建项目表单
   const [newProject, setNewProject] = useState({
     name: "",
-    group_name: "",
     description: "",
   });
-  const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [createProjectDialogOpen, setCreateProjectDialogOpen] = useState(false);
+
+  // 新建小组表单
+  const [newGroup, setNewGroup] = useState({
+    name: "",
+    description: "",
+  });
+  const [createGroupDialogOpen, setCreateGroupDialogOpen] = useState(false);
 
   // 文件上传
   const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -114,39 +171,69 @@ export default function Home() {
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [selectedAnalysis, setSelectedAnalysis] = useState<Analysis | null>(null);
 
-  // 加载项目列表
-  const fetchProjects = useCallback(async () => {
+  // 评论
+  const [commentContent, setCommentContent] = useState("");
+
+  // 检查登录状态
+  useEffect(() => {
+    const userData = localStorage.getItem("user");
+    if (!userData) {
+      router.push("/login");
+      return;
+    }
+    try {
+      const parsedUser = JSON.parse(userData);
+      setUser(parsedUser);
+    } catch {
+      router.push("/login");
+    }
+  }, [router]);
+
+  // 加载数据
+  const fetchData = useCallback(async () => {
+    if (!user) return;
+
     setLoading(true);
     try {
-      const res = await fetch("/api/projects");
-      const data = await res.json();
-      if (data.projects) {
-        setProjects(data.projects);
+      // 根据角色加载不同的数据
+      if (user.role === "teacher") {
+        // 教师：加载所有小组、项目和评分
+        const [groupsRes, projectsRes, analysesRes] = await Promise.all([
+          fetch(`/api/groups?createdBy=${user.id}`),
+          fetch("/api/projects"),
+          fetch("/api/analyze"),
+        ]);
+
+        const groupsData = await groupsRes.json();
+        const projectsData = await projectsRes.json();
+        const analysesData = await analysesRes.json();
+
+        if (groupsData.groups) setGroups(groupsData.groups);
+        if (projectsData.projects) setProjects(projectsData.projects);
+        if (analysesData.analyses) setAnalyses(analysesData.analyses);
+      } else {
+        // 学生：加载自己小组的项目和评分
+        const [projectsRes, analysesRes] = await Promise.all([
+          fetch(`/api/projects?createdBy=${user.id}`),
+          fetch("/api/analyze"),
+        ]);
+
+        const projectsData = await projectsRes.json();
+        const analysesData = await analysesRes.json();
+
+        if (projectsData.projects) setProjects(projectsData.projects);
+        if (analysesData.analyses) setAnalyses(analysesData.analyses);
       }
     } catch (error) {
-      console.error("加载项目失败:", error);
+      console.error("加载数据失败:", error);
     } finally {
       setLoading(false);
     }
-  }, []);
-
-  // 加载分析结果
-  const fetchAnalyses = useCallback(async () => {
-    try {
-      const res = await fetch("/api/analyze");
-      const data = await res.json();
-      if (data.analyses) {
-        setAnalyses(data.analyses);
-      }
-    } catch (error) {
-      console.error("加载分析结果失败:", error);
-    }
-  }, []);
+  }, [user]);
 
   useEffect(() => {
-    fetchProjects();
-    fetchAnalyses();
-  }, [fetchProjects, fetchAnalyses]);
+    fetchData();
+  }, [fetchData]);
 
   // 加载项目文档
   const fetchDocuments = async (projectId: string) => {
@@ -161,10 +248,59 @@ export default function Home() {
     }
   };
 
+  // 加载项目评论
+  const fetchComments = async (projectId: string) => {
+    try {
+      const res = await fetch(`/api/comments?projectId=${projectId}`);
+      const data = await res.json();
+      if (data.comments) {
+        setComments(data.comments);
+      }
+    } catch (error) {
+      console.error("加载评论失败:", error);
+    }
+  };
+
+  // 登出
+  const handleLogout = () => {
+    localStorage.removeItem("user");
+    router.push("/login");
+  };
+
+  // 创建小组
+  const createGroup = async () => {
+    if (!newGroup.name || !user) return;
+
+    try {
+      const res = await fetch("/api/groups", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newGroup.name,
+          description: newGroup.description,
+          createdBy: user.id,
+        }),
+      });
+      const data = await res.json();
+      if (data.group) {
+        setCreateGroupDialogOpen(false);
+        setNewGroup({ name: "", description: "" });
+        fetchData();
+      } else {
+        alert(data.error || "创建失败");
+      }
+    } catch (error) {
+      console.error("创建小组失败:", error);
+    }
+  };
+
   // 创建项目
   const createProject = async () => {
-    if (!newProject.name || !newProject.group_name) {
-      alert("请填写项目名称和小组名称");
+    if (!newProject.name || !user) return;
+
+    const groupId = user.role === "student" ? user.group_id : null;
+    if (!groupId) {
+      alert("您还没有加入小组");
       return;
     }
 
@@ -172,13 +308,20 @@ export default function Home() {
       const res = await fetch("/api/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newProject),
+        body: JSON.stringify({
+          name: newProject.name,
+          description: newProject.description,
+          groupId,
+          createdBy: user.id,
+        }),
       });
       const data = await res.json();
       if (data.project) {
-        setCreateDialogOpen(false);
-        setNewProject({ name: "", group_name: "", description: "" });
-        fetchProjects();
+        setCreateProjectDialogOpen(false);
+        setNewProject({ name: "", description: "" });
+        fetchData();
+      } else {
+        alert(data.error || "创建失败");
       }
     } catch (error) {
       console.error("创建项目失败:", error);
@@ -189,7 +332,7 @@ export default function Home() {
   const deleteProject = async (id: string) => {
     try {
       await fetch(`/api/projects?id=${id}`, { method: "DELETE" });
-      fetchProjects();
+      fetchData();
       if (selectedProject?.id === id) {
         setSelectedProject(null);
         setDocuments([]);
@@ -201,13 +344,14 @@ export default function Home() {
 
   // 上传文件
   const uploadDocument = async () => {
-    if (!uploadFile || !selectedProject) return;
+    if (!uploadFile || !selectedProject || !user) return;
 
     setUploading(true);
     try {
       const formData = new FormData();
       formData.append("file", uploadFile);
       formData.append("projectId", selectedProject.id);
+      formData.append("uploadedBy", user.id);
 
       const res = await fetch("/api/documents/upload", {
         method: "POST",
@@ -217,7 +361,6 @@ export default function Home() {
       if (data.success) {
         setUploadFile(null);
         fetchDocuments(selectedProject.id);
-        fetchProjects();
       } else {
         alert(data.error || "上传失败");
       }
@@ -231,7 +374,7 @@ export default function Home() {
 
   // 分析文档
   const analyzeDocument = async (documentId: string) => {
-    if (!selectedProject) return;
+    if (!selectedProject || !user) return;
 
     setAnalyzing(true);
     try {
@@ -245,8 +388,7 @@ export default function Home() {
       });
       const data = await res.json();
       if (data.success) {
-        fetchProjects();
-        fetchAnalyses();
+        fetchData();
         fetchDocuments(selectedProject.id);
       } else {
         alert(data.error || "分析失败");
@@ -265,7 +407,6 @@ export default function Home() {
       await fetch(`/api/documents?id=${id}`, { method: "DELETE" });
       if (selectedProject) {
         fetchDocuments(selectedProject.id);
-        fetchProjects();
       }
     } catch (error) {
       console.error("删除文档失败:", error);
@@ -276,33 +417,40 @@ export default function Home() {
   const selectProject = (project: Project) => {
     setSelectedProject(project);
     fetchDocuments(project.id);
+    fetchComments(project.id);
   };
 
-  // 获取状态图标
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "pending":
-        return <Clock className="h-4 w-4" />;
-      case "analyzing":
-        return <Loader2 className="h-4 w-4 animate-spin" />;
-      case "completed":
-        return <CheckCircle2 className="h-4 w-4" />;
-      default:
-        return <Clock className="h-4 w-4" />;
+  // 添加评论
+  const addComment = async () => {
+    if (!commentContent.trim() || !selectedProject || !user) return;
+
+    try {
+      const res = await fetch("/api/comments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          projectId: selectedProject.id,
+          userId: user.id,
+          content: commentContent.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (data.comment) {
+        setCommentContent("");
+        fetchComments(selectedProject.id);
+      }
+    } catch (error) {
+      console.error("添加评论失败:", error);
     }
   };
 
-  // 获取状态颜色
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "pending":
-        return "secondary";
-      case "analyzing":
-        return "default";
-      case "completed":
-        return "default";
-      default:
-        return "secondary";
+  // 删除小组
+  const deleteGroup = async (id: string) => {
+    try {
+      await fetch(`/api/groups?id=${id}`, { method: "DELETE" });
+      fetchData();
+    } catch (error) {
+      console.error("删除小组失败:", error);
     }
   };
 
@@ -336,6 +484,28 @@ export default function Home() {
     return "text-red-600";
   };
 
+  // 获取状态图标
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "pending":
+        return <Clock className="h-4 w-4" />;
+      case "analyzing":
+        return <Loader2 className="h-4 w-4 animate-spin" />;
+      case "completed":
+        return <CheckCircle2 className="h-4 w-4" />;
+      default:
+        return <Clock className="h-4 w-4" />;
+    }
+  };
+
+  if (!user) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-mesh">
       {/* 装饰性背景 */}
@@ -347,205 +517,200 @@ export default function Home() {
 
       {/* 头部 */}
       <header className="sticky top-0 z-50 glass border-b border-emerald-100/50">
-        <div className="container mx-auto px-4 py-4">
+        <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 animate-fade-in-up">
+            <div className="flex items-center gap-3">
               <div className="relative">
                 <div className="absolute inset-0 bg-gradient-to-r from-emerald-400 to-teal-400 rounded-xl blur-lg opacity-50 animate-pulse" />
-                <div className="relative bg-gradient-to-br from-emerald-500 to-teal-500 p-2.5 rounded-xl shadow-lg">
-                  <BarChart3 className="h-7 w-7 text-white" />
+                <div className="relative bg-gradient-to-br from-emerald-500 to-teal-500 p-2 rounded-xl shadow-lg">
+                  <BarChart3 className="h-6 w-6 text-white" />
                 </div>
               </div>
               <div>
-                <h1 className="text-2xl font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-emerald-700 bg-clip-text text-transparent">
+                <h1 className="text-xl font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-emerald-700 bg-clip-text text-transparent">
                   智能项目评审系统
                 </h1>
-                <p className="text-sm text-muted-foreground flex items-center gap-1">
+                <p className="text-xs text-muted-foreground flex items-center gap-1">
                   <Sparkles className="h-3 w-3" />
                   AI 驱动的多维度文档分析
                 </p>
               </div>
             </div>
-            <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-              <DialogTrigger asChild>
-                <Button className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300 hover:scale-105">
-                  <Plus className="h-4 w-4 mr-2" />
-                  新建项目
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="glass animate-scale-in">
-                <DialogHeader>
-                  <DialogTitle className="text-xl bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
-                    新建项目
-                  </DialogTitle>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name" className="text-emerald-700">项目名称</Label>
-                    <Input
-                      id="name"
-                      value={newProject.name}
-                      onChange={(e) =>
-                        setNewProject({ ...newProject, name: e.target.value })
-                      }
-                      placeholder="请输入项目名称"
-                      className="border-emerald-200 focus:border-emerald-400 focus:ring-emerald-400"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="group" className="text-emerald-700">小组名称</Label>
-                    <Input
-                      id="group"
-                      value={newProject.group_name}
-                      onChange={(e) =>
-                        setNewProject({
-                          ...newProject,
-                          group_name: e.target.value,
-                        })
-                      }
-                      placeholder="请输入小组名称"
-                      className="border-emerald-200 focus:border-emerald-400 focus:ring-emerald-400"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="desc" className="text-emerald-700">项目描述</Label>
-                    <Textarea
-                      id="desc"
-                      value={newProject.description}
-                      onChange={(e) =>
-                        setNewProject({
-                          ...newProject,
-                          description: e.target.value,
-                        })
-                      }
-                      placeholder="请输入项目描述（可选）"
-                      className="border-emerald-200 focus:border-emerald-400 focus:ring-emerald-400"
-                    />
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button 
-                    onClick={createProject}
-                    className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
+
+            {/* 用户信息 */}
+            <div className="flex items-center gap-3">
+              <Badge
+                variant="outline"
+                className="border-emerald-200 text-emerald-700"
+              >
+                {user.role === "teacher" ? (
+                  <>
+                    <GraduationCap className="h-3 w-3 mr-1" />
+                    教师
+                  </>
+                ) : (
+                  <>
+                    <Users className="h-3 w-3 mr-1" />
+                    学生
+                  </>
+                )}
+              </Badge>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="relative h-9 w-9 rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 hover:from-emerald-200 hover:to-teal-200"
                   >
-                    创建
+                    <User className="h-4 w-4 text-emerald-700" />
                   </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56 glass" align="end">
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none">
+                        {user.name}
+                      </p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {user.role === "teacher"
+                          ? "教师账号"
+                          : user.groups?.name || "未加入小组"}
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>退出登录</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </div>
       </header>
 
-      {/* 统计卡片 */}
-      <div className="container mx-auto px-4 py-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-          {[
-            { icon: FolderOpen, label: "项目总数", value: projects.length, color: "from-blue-400 to-cyan-400" },
-            { icon: FileText, label: "文档数量", value: documents.length, color: "from-purple-400 to-pink-400" },
-            { icon: CheckCircle2, label: "已完成分析", value: analyses.length, color: "from-emerald-400 to-teal-400" },
-            { icon: Award, label: "平均分数", value: analyses.length > 0 ? (analyses.reduce((sum, a) => sum + parseFloat(a.total_score), 0) / analyses.length).toFixed(1) : "-", color: "from-orange-400 to-red-400" },
-          ].map((stat, index) => (
-            <Card 
-              key={stat.label}
-              className={`card-gradient hover-lift animate-fade-in-up border-0 shadow-lg`}
-              style={{ animationDelay: `${index * 100}ms` }}
-            >
-              <CardContent className="pt-4">
-                <div className="flex items-center gap-3">
-                  <div className={`p-2.5 rounded-xl bg-gradient-to-br ${stat.color} shadow-lg`}>
-                    <stat.icon className="h-5 w-5 text-white" />
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">{stat.label}</p>
-                    <p className="text-2xl font-bold">{stat.value}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+      {/* 主内容 */}
+      <main className="container mx-auto px-4 py-4 relative z-10">
+        {user.role === "teacher" ? (
+          // 教师视图
+          <Tabs defaultValue="groups" className="space-y-4">
+            <TabsList className="glass grid w-full grid-cols-3 max-w-lg mx-auto">
+              <TabsTrigger
+                value="groups"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
+              >
+                <Users className="h-4 w-4 mr-2" />
+                小组管理
+              </TabsTrigger>
+              <TabsTrigger
+                value="projects"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
+              >
+                <FolderOpen className="h-4 w-4 mr-2" />
+                项目浏览
+              </TabsTrigger>
+              <TabsTrigger
+                value="scores"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
+              >
+                <BarChart3 className="h-4 w-4 mr-2" />
+                评分排行
+              </TabsTrigger>
+            </TabsList>
 
-        {/* 主内容 */}
-        <Tabs defaultValue="projects" className="space-y-4">
-          <TabsList className="glass grid w-full grid-cols-2 max-w-md mx-auto">
-            <TabsTrigger 
-              value="projects"
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
-            >
-              <FolderOpen className="h-4 w-4 mr-2" />
-              项目管理
-            </TabsTrigger>
-            <TabsTrigger 
-              value="scores"
-              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
-            >
-              <BarChart3 className="h-4 w-4 mr-2" />
-              评分排行
-            </TabsTrigger>
-          </TabsList>
-
-          {/* 项目管理 */}
-          <TabsContent value="projects" className="space-y-4 animate-fade-in-up">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              {/* 项目列表 */}
-              <Card className="lg:col-span-1 card-gradient shadow-lg border-0">
+            {/* 小组管理 */}
+            <TabsContent value="groups" className="animate-fade-in-up">
+              <Card className="card-gradient shadow-lg border-0">
                 <CardHeader>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <FolderOpen className="h-5 w-5 text-emerald-600" />
-                    项目列表
-                  </CardTitle>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="flex items-center gap-2">
+                      <Users className="h-5 w-5 text-emerald-600" />
+                      小组管理
+                    </CardTitle>
+                    <Dialog
+                      open={createGroupDialogOpen}
+                      onOpenChange={setCreateGroupDialogOpen}
+                    >
+                      <DialogTrigger asChild>
+                        <Button className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300 btn-ripple">
+                          <Plus className="h-4 w-4 mr-2" />
+                          创建小组
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="glass animate-scale-in">
+                        <DialogHeader>
+                          <DialogTitle className="text-xl bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
+                            创建小组
+                          </DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                          <div className="space-y-2">
+                            <Label className="text-emerald-700">小组名称</Label>
+                            <Input
+                              value={newGroup.name}
+                              onChange={(e) =>
+                                setNewGroup({ ...newGroup, name: e.target.value })
+                              }
+                              placeholder="请输入小组名称"
+                              className="border-emerald-200 focus:border-emerald-400"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label className="text-emerald-700">小组描述</Label>
+                            <Textarea
+                              value={newGroup.description}
+                              onChange={(e) =>
+                                setNewGroup({
+                                  ...newGroup,
+                                  description: e.target.value,
+                                })
+                              }
+                              placeholder="请输入小组描述（可选）"
+                              className="border-emerald-200 focus:border-emerald-400"
+                            />
+                          </div>
+                        </div>
+                        <DialogFooter>
+                          <Button
+                            onClick={createGroup}
+                            className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
+                          >
+                            创建
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
                 </CardHeader>
                 <CardContent>
-                  {loading ? (
-                    <div className="flex items-center justify-center py-8">
-                      <Loader2 className="h-6 w-6 animate-spin text-emerald-500" />
-                    </div>
-                  ) : projects.length === 0 ? (
-                    <div className="text-center py-8 text-muted-foreground">
-                      <FolderOpen className="h-12 w-12 mx-auto mb-3 opacity-30" />
-                      <p>暂无项目，请先创建</p>
+                  {groups.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <Users className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                      <p>暂无小组，请先创建</p>
                     </div>
                   ) : (
-                    <div className="space-y-2">
-                      {projects.map((project, index) => (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {groups.map((group, index) => (
                         <div
-                          key={project.id}
-                          className={`p-3 rounded-xl cursor-pointer transition-all duration-300 animate-slide-in-right card-shine ${
-                            selectedProject?.id === project.id
-                              ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30"
-                              : "bg-white/50 hover:bg-white/80 border border-emerald-100/50 hover:border-emerald-200 hover:shadow-md"
-                          }`}
+                          key={group.id}
+                          className="p-4 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 hover:shadow-md transition-all duration-300 animate-slide-in-right"
                           style={{ animationDelay: `${index * 50}ms` }}
-                          onClick={() => selectProject(project)}
                         >
                           <div className="flex items-start justify-between">
-                            <div className="flex-1 min-w-0">
-                              <div className="font-medium truncate flex items-center gap-2">
-                                {project.name}
-                                <Badge
-                                  variant={selectedProject?.id === project.id ? "secondary" : "outline"}
-                                  className={`text-xs ${
-                                    selectedProject?.id === project.id 
-                                      ? "bg-white/20 text-white border-white/30" 
-                                      : "border-emerald-200 text-emerald-700"
-                                  }`}
-                                >
-                                  {getStatusIcon(project.status)}
-                                  <span className="ml-1">
-                                    {project.status === "pending"
-                                      ? "待分析"
-                                      : project.status === "analyzing"
-                                      ? "分析中"
-                                      : "已完成"}
-                                  </span>
-                                </Badge>
-                              </div>
-                              <div className={`flex items-center gap-2 mt-1 text-sm ${
-                                selectedProject?.id === project.id ? "text-white/80" : "text-muted-foreground"
-                              }`}>
-                                <Users className="h-3 w-3" />
-                                {project.group_name}
+                            <div className="flex-1">
+                              <h3 className="font-medium text-lg">
+                                {group.name}
+                              </h3>
+                              {group.description && (
+                                <p className="text-sm text-muted-foreground mt-1">
+                                  {group.description}
+                                </p>
+                              )}
+                              <div className="flex items-center gap-2 mt-2">
+                                <UserPlus className="h-4 w-4 text-muted-foreground" />
+                                <span className="text-sm text-muted-foreground">
+                                  {group.members?.length || 0} 名成员
+                                </span>
                               </div>
                             </div>
                             <AlertDialog>
@@ -553,27 +718,23 @@ export default function Home() {
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className={`h-7 w-7 hover-scale ${
-                                    selectedProject?.id === project.id 
-                                      ? "text-white hover:bg-white/20" 
-                                      : "text-red-400 hover:text-red-500 hover:bg-red-50"
-                                  }`}
-                                  onClick={(e) => e.stopPropagation()}
+                                  className="text-red-400 hover:text-red-500 hover:bg-red-50"
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
+                                  <Trash2 className="h-4 w-4" />
                                 </Button>
                               </AlertDialogTrigger>
                               <AlertDialogContent className="glass animate-scale-in">
                                 <AlertDialogHeader>
                                   <AlertDialogTitle>确认删除</AlertDialogTitle>
                                   <AlertDialogDescription>
-                                    确定要删除项目 &quot;{project.name}&quot; 吗？相关的文档和分析结果也会被删除。
+                                    确定要删除小组 &quot;{group.name}&quot;
+                                    吗？相关的成员和项目也会被删除。
                                   </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                   <AlertDialogCancel>取消</AlertDialogCancel>
                                   <AlertDialogAction
-                                    onClick={() => deleteProject(project.id)}
+                                    onClick={() => deleteGroup(group.id)}
                                     className="bg-red-500 hover:bg-red-600"
                                   >
                                     删除
@@ -582,6 +743,75 @@ export default function Home() {
                               </AlertDialogContent>
                             </AlertDialog>
                           </div>
+                          {group.members && group.members.length > 0 && (
+                            <div className="mt-3 pt-3 border-t border-emerald-100">
+                              <p className="text-xs text-muted-foreground mb-2">
+                                成员列表：
+                              </p>
+                              <div className="flex flex-wrap gap-1">
+                                {group.members.map((member) => (
+                                  <Badge
+                                    key={member.id}
+                                    variant="secondary"
+                                    className="text-xs"
+                                  >
+                                    {member.name}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* 项目浏览 - 教师视图 */}
+            <TabsContent value="projects" className="animate-fade-in-up">
+              <Card className="card-gradient shadow-lg border-0">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <FolderOpen className="h-5 w-5 text-emerald-600" />
+                    所有项目
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {projects.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <FolderOpen className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                      <p>暂无项目</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {projects.map((project, index) => (
+                        <div
+                          key={project.id}
+                          className="p-4 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 hover:shadow-md transition-all duration-300 cursor-pointer animate-slide-in-right"
+                          style={{ animationDelay: `${index * 50}ms` }}
+                          onClick={() => selectProject(project)}
+                        >
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2">
+                                <h3 className="font-medium">{project.name}</h3>
+                                <Badge
+                                  variant="outline"
+                                  className="text-xs border-emerald-200 text-emerald-700"
+                                >
+                                  {getStatusIcon(project.status)}
+                                </Badge>
+                              </div>
+                              <p className="text-sm text-muted-foreground mt-1">
+                                {project.groups?.name || "未知小组"}
+                              </p>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                创建者: {project.users?.name || "未知"}
+                              </p>
+                            </div>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -589,212 +819,632 @@ export default function Home() {
                 </CardContent>
               </Card>
 
-              {/* 项目详情 */}
-              <Card className="lg:col-span-2 card-gradient shadow-lg border-0">
-                {selectedProject ? (
-                  <>
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <CardTitle className="text-lg flex items-center gap-2">
-                          <Zap className="h-5 w-5 text-emerald-600" />
-                          {selectedProject.name}
-                        </CardTitle>
-                        <Badge variant="outline" className="border-emerald-200 text-emerald-700">
-                          {selectedProject.group_name}
-                        </Badge>
-                      </div>
-                      {selectedProject.description && (
-                        <p className="text-sm text-muted-foreground mt-2">
-                          {selectedProject.description}
+              {/* 项目详情 - 教师视图 */}
+              {selectedProject && (
+                <Card className="card-gradient shadow-lg border-0 mt-4">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="flex items-center gap-2">
+                        <Zap className="h-5 w-5 text-emerald-600" />
+                        {selectedProject.name}
+                      </CardTitle>
+                      <Badge variant="outline" className="border-emerald-200 text-emerald-700">
+                        {selectedProject.groups?.name}
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {/* 文档列表 */}
+                    <div>
+                      <h4 className="font-medium mb-3 flex items-center gap-2 text-emerald-700">
+                        <FileText className="h-4 w-4" />
+                        文档列表
+                      </h4>
+                      {documents.length === 0 ? (
+                        <p className="text-sm text-muted-foreground text-center py-4 bg-white/30 rounded-xl">
+                          暂无文档
                         </p>
-                      )}
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      {/* 文件上传 */}
-                      <div className="border-2 border-dashed border-emerald-200 rounded-xl p-6 bg-gradient-to-br from-emerald-50/50 to-teal-50/50 hover:border-emerald-400 transition-colors duration-300">
-                        <div className="flex items-center gap-4">
-                          <Input
-                            type="file"
-                            accept=".pdf,.doc,.docx,.ppt,.pptx"
-                            onChange={(e) =>
-                              setUploadFile(e.target.files?.[0] || null)
-                            }
-                            className="flex-1 bg-white/50"
-                          />
-                          <Button
-                            onClick={uploadDocument}
-                            disabled={!uploadFile || uploading}
-                            className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300"
-                          >
-                            {uploading ? (
-                              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                            ) : (
-                              <Upload className="h-4 w-4 mr-2" />
-                            )}
-                            上传
-                          </Button>
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-2 text-center">
-                          支持 PDF, DOC, DOCX, PPT, PPTX 格式，最大 50MB
-                        </p>
-                      </div>
-
-                      {/* 文档列表 */}
-                      <div>
-                        <h4 className="font-medium mb-3 flex items-center gap-2 text-emerald-700">
-                          <FileText className="h-4 w-4" />
-                          已上传文档
-                        </h4>
-                        {documents.length === 0 ? (
-                          <p className="text-sm text-muted-foreground text-center py-8 bg-white/30 rounded-xl">
-                            暂无文档，请上传
-                          </p>
-                        ) : (
-                          <div className="space-y-2">
-                            {documents.map((doc, index) => (
-                              <div
-                                key={doc.id}
-                                className="flex items-center justify-between p-3 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 hover:shadow-md transition-all duration-300 animate-slide-in-right"
-                                style={{ animationDelay: `${index * 50}ms` }}
-                              >
-                                <div className="flex items-center gap-3 flex-1 min-w-0">
-                                  <span className="text-2xl">{getFileIcon(doc.file_type)}</span>
-                                  <div className="flex-1 min-w-0">
-                                    <p className="font-medium truncate">{doc.file_name}</p>
-                                    <p className="text-xs text-muted-foreground">
-                                      {formatFileSize(doc.file_size)} · {new Date(doc.created_at).toLocaleDateString()}
-                                    </p>
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <Button
-                                    size="sm"
-                                    className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-md hover:shadow-emerald-500/20 transition-all duration-300 hover:scale-105"
-                                    onClick={() => analyzeDocument(doc.id)}
-                                    disabled={analyzing}
-                                  >
-                                    {analyzing ? (
-                                      <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                                    ) : (
-                                      <Sparkles className="h-3 w-3 mr-1" />
-                                    )}
-                                    分析
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    className="text-red-400 hover:text-red-500 hover:bg-red-50 hover-scale"
-                                    onClick={() => deleteDocument(doc.id)}
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                  </Button>
+                      ) : (
+                        <div className="space-y-2">
+                          {documents.map((doc) => (
+                            <div
+                              key={doc.id}
+                              className="flex items-center justify-between p-3 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 transition-all"
+                            >
+                              <div className="flex items-center gap-3">
+                                <span className="text-2xl">
+                                  {getFileIcon(doc.file_type)}
+                                </span>
+                                <div>
+                                  <p className="font-medium">{doc.file_name}</p>
+                                  <p className="text-xs text-muted-foreground">
+                                    {formatFileSize(doc.file_size)} ·{" "}
+                                    {new Date(
+                                      doc.created_at
+                                    ).toLocaleDateString()}
+                                  </p>
                                 </div>
                               </div>
-                            ))}
-                          </div>
-                        )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 评论区域 */}
+                    <div>
+                      <h4 className="font-medium mb-3 flex items-center gap-2 text-emerald-700">
+                        <MessageSquare className="h-4 w-4" />
+                        评价与建议
+                      </h4>
+                      <div className="space-y-3">
+                        <Textarea
+                          placeholder="输入您的评价和建议..."
+                          value={commentContent}
+                          onChange={(e) => setCommentContent(e.target.value)}
+                          className="border-emerald-200 focus:border-emerald-400"
+                        />
+                        <Button
+                          onClick={addComment}
+                          disabled={!commentContent.trim()}
+                          className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
+                        >
+                          <MessageSquare className="h-4 w-4 mr-2" />
+                          提交评价
+                        </Button>
                       </div>
-                    </CardContent>
-                  </>
-                ) : (
-                  <CardContent className="flex items-center justify-center py-16">
-                    <div className="text-center text-muted-foreground">
-                      <div className="relative inline-block">
-                        <div className="absolute inset-0 bg-emerald-200 rounded-full blur-xl opacity-50 animate-pulse" />
-                        <FileText className="h-16 w-16 mx-auto mb-4 text-emerald-300 relative" />
-                      </div>
-                      <p className="text-lg">请选择一个项目查看详情</p>
+
+                      {/* 评论列表 */}
+                      {comments.length > 0 && (
+                        <div className="mt-4 space-y-2">
+                          {comments.map((comment) => (
+                            <div
+                              key={comment.id}
+                              className="p-3 rounded-xl bg-white/50 border border-emerald-100/50"
+                            >
+                              <div className="flex items-center gap-2 mb-2">
+                                <span className="font-medium">
+                                  {comment.users?.name}
+                                </span>
+                                <Badge
+                                  variant="secondary"
+                                  className="text-xs"
+                                >
+                                  {comment.users?.role === "teacher"
+                                    ? "教师"
+                                    : "学生"}
+                                </Badge>
+                                <span className="text-xs text-muted-foreground">
+                                  {new Date(
+                                    comment.created_at
+                                  ).toLocaleString()}
+                                </span>
+                              </div>
+                              <p className="text-sm">{comment.content}</p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </CardContent>
-                )}
-              </Card>
-            </div>
-          </TabsContent>
+                </Card>
+              )}
+            </TabsContent>
 
-          {/* 评分排行 */}
-          <TabsContent value="scores" className="animate-fade-in-up">
-            <Card className="card-gradient shadow-lg border-0">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5 text-emerald-600" />
-                  评分排行
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {analyses.length === 0 ? (
-                  <div className="text-center py-12 text-muted-foreground">
-                    <Award className="h-16 w-16 mx-auto mb-4 opacity-30" />
-                    <p>暂无分析结果</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {analyses
-                      .sort(
-                        (a, b) =>
-                          parseFloat(b.total_score) - parseFloat(a.total_score)
-                      )
-                      .map((analysis, index) => (
-                        <div
-                          key={analysis.id}
-                          className={`p-4 rounded-xl transition-all duration-300 animate-slide-in-right hover-lift ${
-                            index < 3
-                              ? "bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200/50 shadow-md"
-                              : "bg-white/50 border border-emerald-100/50"
-                          }`}
-                          style={{ animationDelay: `${index * 50}ms` }}
-                        >
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-4">
-                              <div className={`text-3xl font-bold ${index < 3 ? "text-amber-500" : "text-muted-foreground"}`}>
-                                #{index + 1}
+            {/* 评分排行 - 教师视图 */}
+            <TabsContent value="scores" className="animate-fade-in-up">
+              <Card className="card-gradient shadow-lg border-0">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5 text-emerald-600" />
+                    评分排行
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {analyses.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <Award className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                      <p>暂无分析结果</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {analyses
+                        .sort(
+                          (a, b) =>
+                            parseFloat(b.total_score) -
+                            parseFloat(a.total_score)
+                        )
+                        .map((analysis, index) => (
+                          <div
+                            key={analysis.id}
+                            className={`p-4 rounded-xl transition-all duration-300 animate-slide-in-right hover-lift ${
+                              index < 3
+                                ? "bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200/50 shadow-md"
+                                : "bg-white/50 border border-emerald-100/50"
+                            }`}
+                            style={{ animationDelay: `${index * 50}ms` }}
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-4">
+                                <div
+                                  className={`text-3xl font-bold ${
+                                    index < 3
+                                      ? "text-amber-500"
+                                      : "text-muted-foreground"
+                                  }`}
+                                >
+                                  #{index + 1}
+                                </div>
+                                <div>
+                                  <p className="font-medium">
+                                    {analysis.projects?.name || "-"}
+                                  </p>
+                                  <p className="text-sm text-muted-foreground">
+                                    {analysis.projects?.groups?.name || "-"}
+                                  </p>
+                                </div>
                               </div>
-                              <div>
-                                <p className="font-medium">{analysis.projects?.name || "-"}</p>
-                                <p className="text-sm text-muted-foreground">{analysis.projects?.group_name || "-"}</p>
+                              <div className="flex items-center gap-6">
+                                <div className="text-center">
+                                  <p className="text-xs text-muted-foreground">
+                                    总分
+                                  </p>
+                                  <p
+                                    className={`text-2xl font-bold ${getScoreColor(
+                                      parseFloat(analysis.total_score)
+                                    )}`}
+                                  >
+                                    {parseFloat(analysis.total_score).toFixed(
+                                      1
+                                    )}
+                                  </p>
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover-scale"
+                                  onClick={() => viewAnalysisDetail(analysis)}
+                                >
+                                  <Eye className="h-3 w-3 mr-1" />
+                                  详情
+                                </Button>
                               </div>
-                            </div>
-                            <div className="flex items-center gap-6">
-                              <div className="grid grid-cols-4 gap-3 text-center">
-                                {[
-                                  { label: "科学性", score: analysis.scientific_score },
-                                  { label: "分工", score: analysis.division_score },
-                                  { label: "准确性", score: analysis.accuracy_score },
-                                  { label: "创新性", score: analysis.innovation_score },
-                                ].map((item) => (
-                                  <div key={item.label}>
-                                    <p className="text-xs text-muted-foreground">{item.label}</p>
-                                    <p className={`font-bold ${getScoreColor(parseFloat(item.score))}`}>
-                                      {parseFloat(item.score).toFixed(1)}
-                                    </p>
-                                  </div>
-                                ))}
-                              </div>
-                              <div className="text-center">
-                                <p className="text-xs text-muted-foreground">总分</p>
-                                <p className={`text-2xl font-bold ${getScoreColor(parseFloat(analysis.total_score))}`}>
-                                  {parseFloat(analysis.total_score).toFixed(1)}
-                                </p>
-                              </div>
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover-scale"
-                                onClick={() => viewAnalysisDetail(analysis)}
-                              >
-                                <Eye className="h-3 w-3 mr-1" />
-                                详情
-                              </Button>
                             </div>
                           </div>
+                        ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        ) : (
+          // 学生视图
+          <Tabs defaultValue="projects" className="space-y-4">
+            <TabsList className="glass grid w-full grid-cols-2 max-w-md mx-auto">
+              <TabsTrigger
+                value="projects"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
+              >
+                <FolderOpen className="h-4 w-4 mr-2" />
+                我的项目
+              </TabsTrigger>
+              <TabsTrigger
+                value="scores"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
+              >
+                <BarChart3 className="h-4 w-4 mr-2" />
+                评分排行
+              </TabsTrigger>
+            </TabsList>
+
+            {/* 我的项目 - 学生视图 */}
+            <TabsContent value="projects" className="space-y-4 animate-fade-in-up">
+              <div className="flex justify-between items-center">
+                <h2 className="text-lg font-medium">我的项目</h2>
+                <Dialog
+                  open={createProjectDialogOpen}
+                  onOpenChange={setCreateProjectDialogOpen}
+                >
+                  <DialogTrigger asChild>
+                    <Button className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300 btn-ripple">
+                      <Plus className="h-4 w-4 mr-2" />
+                      新建项目
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="glass animate-scale-in">
+                    <DialogHeader>
+                      <DialogTitle className="text-xl bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
+                        新建项目
+                      </DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <div className="space-y-2">
+                        <Label className="text-emerald-700">项目名称</Label>
+                        <Input
+                          value={newProject.name}
+                          onChange={(e) =>
+                            setNewProject({ ...newProject, name: e.target.value })
+                          }
+                          placeholder="请输入项目名称"
+                          className="border-emerald-200 focus:border-emerald-400"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-emerald-700">项目描述</Label>
+                        <Textarea
+                          value={newProject.description}
+                          onChange={(e) =>
+                            setNewProject({
+                              ...newProject,
+                              description: e.target.value,
+                            })
+                          }
+                          placeholder="请输入项目描述（可选）"
+                          className="border-emerald-200 focus:border-emerald-400"
+                        />
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button
+                        onClick={createProject}
+                        className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
+                      >
+                        创建
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                {/* 项目列表 */}
+                <Card className="lg:col-span-1 card-gradient shadow-lg border-0">
+                  <CardHeader>
+                    <CardTitle className="text-lg">项目列表</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {loading ? (
+                      <div className="flex items-center justify-center py-8">
+                        <Loader2 className="h-6 w-6 animate-spin text-emerald-500" />
+                      </div>
+                    ) : projects.length === 0 ? (
+                      <div className="text-center py-8 text-muted-foreground">
+                        <FolderOpen className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                        <p>暂无项目，请先创建</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {projects.map((project, index) => (
+                          <div
+                            key={project.id}
+                            className={`p-3 rounded-xl cursor-pointer transition-all duration-300 animate-slide-in-right card-shine ${
+                              selectedProject?.id === project.id
+                                ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30"
+                                : "bg-white/50 hover:bg-white/80 border border-emerald-100/50 hover:shadow-md"
+                            }`}
+                            style={{ animationDelay: `${index * 50}ms` }}
+                            onClick={() => selectProject(project)}
+                          >
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1 min-w-0">
+                                <div className="font-medium truncate flex items-center gap-2">
+                                  {project.name}
+                                  <Badge
+                                    variant={
+                                      selectedProject?.id === project.id
+                                        ? "secondary"
+                                        : "outline"
+                                    }
+                                    className={`text-xs ${
+                                      selectedProject?.id === project.id
+                                        ? "bg-white/20 text-white border-white/30"
+                                        : "border-emerald-200 text-emerald-700"
+                                    }`}
+                                  >
+                                    {getStatusIcon(project.status)}
+                                  </Badge>
+                                </div>
+                              </div>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className={`h-7 w-7 hover-scale ${
+                                      selectedProject?.id === project.id
+                                        ? "text-white hover:bg-white/20"
+                                        : "text-red-400 hover:text-red-500 hover:bg-red-50"
+                                    }`}
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent className="glass animate-scale-in">
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>确认删除</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      确定要删除项目 &quot;{project.name}&quot;
+                                      吗？相关的文档和分析结果也会被删除。
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>取消</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      onClick={() => deleteProject(project.id)}
+                                      className="bg-red-500 hover:bg-red-600"
+                                    >
+                                      删除
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* 项目详情 */}
+                <Card className="lg:col-span-2 card-gradient shadow-lg border-0">
+                  {selectedProject ? (
+                    <>
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="text-lg flex items-center gap-2">
+                            <Zap className="h-5 w-5 text-emerald-600" />
+                            {selectedProject.name}
+                          </CardTitle>
+                          <Badge
+                            variant="outline"
+                            className="border-emerald-200 text-emerald-700"
+                          >
+                            {user.groups?.name}
+                          </Badge>
                         </div>
-                      ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
-      </div>
+                        {selectedProject.description && (
+                          <p className="text-sm text-muted-foreground mt-2">
+                            {selectedProject.description}
+                          </p>
+                        )}
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        {/* 文件上传 */}
+                        <div className="border-2 border-dashed border-emerald-200 rounded-xl p-6 bg-gradient-to-br from-emerald-50/50 to-teal-50/50 hover:border-emerald-400 transition-colors duration-300">
+                          <div className="flex items-center gap-4">
+                            <Input
+                              type="file"
+                              accept=".pdf,.doc,.docx,.ppt,.pptx"
+                              onChange={(e) =>
+                                setUploadFile(e.target.files?.[0] || null)
+                              }
+                              className="flex-1 bg-white/50"
+                            />
+                            <Button
+                              onClick={uploadDocument}
+                              disabled={!uploadFile || uploading}
+                              className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300"
+                            >
+                              {uploading ? (
+                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                              ) : (
+                                <Upload className="h-4 w-4 mr-2" />
+                              )}
+                              上传
+                            </Button>
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-2 text-center">
+                            支持 PDF, DOC, DOCX, PPT, PPTX 格式，最大 50MB
+                          </p>
+                        </div>
+
+                        {/* 文档列表 */}
+                        <div>
+                          <h4 className="font-medium mb-3 flex items-center gap-2 text-emerald-700">
+                            <FileText className="h-4 w-4" />
+                            已上传文档
+                          </h4>
+                          {documents.length === 0 ? (
+                            <p className="text-sm text-muted-foreground text-center py-8 bg-white/30 rounded-xl">
+                              暂无文档，请上传
+                            </p>
+                          ) : (
+                            <div className="space-y-2">
+                              {documents.map((doc, index) => (
+                                <div
+                                  key={doc.id}
+                                  className="flex items-center justify-between p-3 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 hover:shadow-md transition-all duration-300 animate-slide-in-right"
+                                  style={{ animationDelay: `${index * 50}ms` }}
+                                >
+                                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                                    <span className="text-2xl">
+                                      {getFileIcon(doc.file_type)}
+                                    </span>
+                                    <div className="flex-1 min-w-0">
+                                      <p className="font-medium truncate">
+                                        {doc.file_name}
+                                      </p>
+                                      <p className="text-xs text-muted-foreground">
+                                        {formatFileSize(doc.file_size)} ·{" "}
+                                        {new Date(
+                                          doc.created_at
+                                        ).toLocaleDateString()}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <Button
+                                      size="sm"
+                                      className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-md hover:shadow-emerald-500/20 transition-all duration-300 hover:scale-105"
+                                      onClick={() => analyzeDocument(doc.id)}
+                                      disabled={analyzing}
+                                    >
+                                      {analyzing ? (
+                                        <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                                      ) : (
+                                        <Sparkles className="h-3 w-3 mr-1" />
+                                      )}
+                                      分析
+                                    </Button>
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      className="text-red-400 hover:text-red-500 hover:bg-red-50 hover-scale"
+                                      onClick={() => deleteDocument(doc.id)}
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* 教师评论 */}
+                        {comments.length > 0 && (
+                          <div>
+                            <h4 className="font-medium mb-3 flex items-center gap-2 text-emerald-700">
+                              <MessageSquare className="h-4 w-4" />
+                              教师评价
+                            </h4>
+                            <div className="space-y-2">
+                              {comments.map((comment) => (
+                                <div
+                                  key={comment.id}
+                                  className="p-3 rounded-xl bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-100"
+                                >
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <span className="font-medium">
+                                      {comment.users?.name}
+                                    </span>
+                                    <Badge
+                                      variant="secondary"
+                                      className="text-xs"
+                                    >
+                                      教师
+                                    </Badge>
+                                    <span className="text-xs text-muted-foreground">
+                                      {new Date(
+                                        comment.created_at
+                                      ).toLocaleString()}
+                                    </span>
+                                  </div>
+                                  <p className="text-sm">{comment.content}</p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </CardContent>
+                    </>
+                  ) : (
+                    <CardContent className="flex items-center justify-center py-16">
+                      <div className="text-center text-muted-foreground">
+                        <div className="relative inline-block">
+                          <div className="absolute inset-0 bg-emerald-200 rounded-full blur-xl opacity-50 animate-pulse" />
+                          <FileText className="h-16 w-16 mx-auto mb-4 text-emerald-300 relative" />
+                        </div>
+                        <p className="text-lg">请选择一个项目查看详情</p>
+                      </div>
+                    </CardContent>
+                  )}
+                </Card>
+              </div>
+            </TabsContent>
+
+            {/* 评分排行 - 学生视图 */}
+            <TabsContent value="scores" className="animate-fade-in-up">
+              <Card className="card-gradient shadow-lg border-0">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <TrendingUp className="h-5 w-5 text-emerald-600" />
+                    评分排行
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {analyses.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <Award className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                      <p>暂无分析结果</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {analyses
+                        .sort(
+                          (a, b) =>
+                            parseFloat(b.total_score) -
+                            parseFloat(a.total_score)
+                        )
+                        .map((analysis, index) => (
+                          <div
+                            key={analysis.id}
+                            className={`p-4 rounded-xl transition-all duration-300 animate-slide-in-right hover-lift ${
+                              index < 3
+                                ? "bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200/50 shadow-md"
+                                : "bg-white/50 border border-emerald-100/50"
+                            }`}
+                            style={{ animationDelay: `${index * 50}ms` }}
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-4">
+                                <div
+                                  className={`text-3xl font-bold ${
+                                    index < 3
+                                      ? "text-amber-500"
+                                      : "text-muted-foreground"
+                                  }`}
+                                >
+                                  #{index + 1}
+                                </div>
+                                <div>
+                                  <p className="font-medium">
+                                    {analysis.projects?.name || "-"}
+                                  </p>
+                                  <p className="text-sm text-muted-foreground">
+                                    {analysis.projects?.groups?.name || "-"}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-6">
+                                <div className="text-center">
+                                  <p className="text-xs text-muted-foreground">
+                                    总分
+                                  </p>
+                                  <p
+                                    className={`text-2xl font-bold ${getScoreColor(
+                                      parseFloat(analysis.total_score)
+                                    )}`}
+                                  >
+                                    {parseFloat(analysis.total_score).toFixed(
+                                      1
+                                    )}
+                                  </p>
+                                </div>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover-scale"
+                                  onClick={() => viewAnalysisDetail(analysis)}
+                                >
+                                  <Eye className="h-3 w-3 mr-1" />
+                                  详情
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        )}
+      </main>
 
       {/* 分析详情弹窗 */}
       <Dialog open={detailDialogOpen} onOpenChange={setDetailDialogOpen}>
@@ -806,21 +1456,6 @@ export default function Home() {
           </DialogHeader>
           {selectedAnalysis && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50">
-                  <Label className="text-muted-foreground">项目名称</Label>
-                  <p className="font-medium text-emerald-700">
-                    {selectedAnalysis.projects?.name}
-                  </p>
-                </div>
-                <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50">
-                  <Label className="text-muted-foreground">小组</Label>
-                  <p className="font-medium text-emerald-700">
-                    {selectedAnalysis.projects?.group_name}
-                  </p>
-                </div>
-              </div>
-
               <div className="p-4 rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/50">
                 <Label className="text-muted-foreground">总分</Label>
                 <div className="flex items-center gap-4 mt-2">
@@ -828,7 +1463,11 @@ export default function Home() {
                     value={parseFloat(selectedAnalysis.total_score)}
                     className="flex-1 h-3"
                   />
-                  <span className={`font-bold text-3xl ${getScoreColor(parseFloat(selectedAnalysis.total_score))}`}>
+                  <span
+                    className={`font-bold text-3xl ${getScoreColor(
+                      parseFloat(selectedAnalysis.total_score)
+                    )}`}
+                  >
                     {parseFloat(selectedAnalysis.total_score).toFixed(1)}
                   </span>
                 </div>
@@ -859,7 +1498,11 @@ export default function Home() {
                       <div className="text-sm text-muted-foreground mt-1">
                         {item.label}
                       </div>
-                      <div className={`font-bold text-xl mt-1 ${getScoreColor(parseFloat(item.score))}`}>
+                      <div
+                        className={`font-bold text-xl mt-1 ${getScoreColor(
+                          parseFloat(item.score)
+                        )}`}
+                      >
                         {parseFloat(item.score).toFixed(1)}
                       </div>
                     </CardContent>
