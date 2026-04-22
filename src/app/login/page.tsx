@@ -152,12 +152,12 @@ export default function LoginPage() {
 
         {/* 登录卡片 */}
         <Card className="bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm shadow-2xl border border-emerald-100 dark:border-gray-700 animate-scale-in overflow-hidden">
-          <CardHeader className="pb-3 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-gray-700 dark:to-gray-700">
-            <CardTitle className="text-center text-lg text-emerald-800 dark:text-emerald-300">选择登录身份</CardTitle>
+          <CardHeader className="pb-3 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-gray-800 dark:to-gray-800 border-b border-emerald-100 dark:border-gray-700">
+            <CardTitle className="text-center text-lg text-emerald-800 dark:text-gray-200">选择登录身份</CardTitle>
           </CardHeader>
-          <CardContent className="pt-4 bg-gradient-to-b from-emerald-50/60 to-white/0 dark:from-gray-700/40 dark:to-gray-800/0">
+          <CardContent className="pt-4 bg-gradient-to-b from-emerald-50/60 to-white/0 dark:from-gray-800 dark:to-gray-800">
             {/* 自定义滑动切换按钮 */}
-            <div className="relative mb-6 bg-emerald-100/60 dark:bg-gray-600 rounded-lg p-1">
+            <div className="relative mb-6 bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1">
               {/* 绿色滑动滑框 */}
               <div
                 className="absolute top-1 bottom-1 left-1 w-[calc(33.333%-2px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-20"
