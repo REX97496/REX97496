@@ -685,7 +685,7 @@ export default function Home() {
                     <User className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56 bg-white border border-gray-200" align="end">
+                <DropdownMenuContent className="w-56 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700" align="end">
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
                       <p className="text-sm font-medium leading-none">
@@ -720,21 +720,21 @@ export default function Home() {
             <TabsList className="glass grid w-full grid-cols-3 max-w-lg mx-auto">
               <TabsTrigger
                 value="users"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-orange-500 data-[state=active]:text-white transition-all duration-300"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-orange-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
               >
                 <UserPlus className="h-4 w-4 mr-2" />
                 用户管理
               </TabsTrigger>
               <TabsTrigger
                 value="groups"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-orange-500 data-[state=active]:text-white transition-all duration-300"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-orange-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
               >
                 <Users className="h-4 w-4 mr-2" />
                 小组管理
               </TabsTrigger>
               <TabsTrigger
                 value="scores"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-orange-500 data-[state=active]:text-white transition-all duration-300"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-orange-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
               >
                 <BarChart3 className="h-4 w-4 mr-2" />
                 评分排行
@@ -743,7 +743,7 @@ export default function Home() {
 
             {/* 用户管理 */}
             <TabsContent value="users" className="animate-fade-in-up">
-              <Card className="bg-white shadow-lg border border-gray-200">
+              <Card className="bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700">
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <CardTitle className="flex items-center gap-2 text-gray-800">
@@ -760,7 +760,7 @@ export default function Home() {
                           创建用户
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="bg-white max-w-md animate-scale-in">
+                      <DialogContent className="bg-white dark:bg-gray-800 max-w-md animate-scale-in">
                         <DialogHeader>
                           <DialogTitle className="text-xl text-gray-800">
                             创建用户
@@ -768,18 +768,18 @@ export default function Home() {
                         </DialogHeader>
                         <div className="space-y-4 py-4">
                           <div className="space-y-2">
-                            <Label className="text-gray-700">姓名</Label>
+                            <Label className="text-gray-700 dark:text-gray-300">姓名</Label>
                             <Input
                               value={newUser.name}
                               onChange={(e) =>
                                 setNewUser({ ...newUser, name: e.target.value })
                               }
                               placeholder="请输入姓名"
-                              className="border-gray-300 focus:border-red-400"
+                              className="border-gray-300 dark:border-gray-600 focus:border-red-400"
                             />
                           </div>
                           <div className="space-y-2">
-                            <Label className="text-gray-700">角色</Label>
+                            <Label className="text-gray-700 dark:text-gray-300">角色</Label>
                             <select
                               value={newUser.role}
                               onChange={(e) =>
@@ -788,14 +788,14 @@ export default function Home() {
                                   role: e.target.value as "teacher" | "student",
                                 })
                               }
-                              className="w-full h-10 px-3 rounded-md border border-gray-300 focus:border-red-400 focus:outline-none"
+                              className="w-full h-10 px-3 rounded-md border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-red-400 focus:outline-none"
                             >
                               <option value="student">学生</option>
                               <option value="teacher">教师</option>
                             </select>
                           </div>
                           <div className="space-y-2">
-                            <Label className="text-gray-700">密码</Label>
+                            <Label className="text-gray-700 dark:text-gray-300">密码</Label>
                             <Input
                               type="password"
                               value={newUser.password}
@@ -803,30 +803,30 @@ export default function Home() {
                                 setNewUser({ ...newUser, password: e.target.value })
                               }
                               placeholder="请输入密码"
-                              className="border-gray-300 focus:border-red-400"
+                              className="border-gray-300 dark:border-gray-600 focus:border-red-400"
                             />
                           </div>
                           {newUser.role === "student" && (
                             <>
                               <div className="space-y-2">
-                                <Label className="text-gray-700">电话</Label>
+                                <Label className="text-gray-700 dark:text-gray-300">电话</Label>
                                 <Input
                                   value={newUser.phone}
                                   onChange={(e) =>
                                     setNewUser({ ...newUser, phone: e.target.value })
                                   }
                                   placeholder="请输入电话"
-                                  className="border-gray-300 focus:border-red-400"
+                                  className="border-gray-300 dark:border-gray-600 focus:border-red-400"
                                 />
                               </div>
                               <div className="space-y-2">
-                                <Label className="text-gray-700">所属小组</Label>
+                                <Label className="text-gray-700 dark:text-gray-300">所属小组</Label>
                                 <select
                                   value={newUser.groupId}
                                   onChange={(e) =>
                                     setNewUser({ ...newUser, groupId: e.target.value })
                                   }
-                                  className="w-full h-10 px-3 rounded-md border border-gray-300 focus:border-red-400 focus:outline-none"
+                                  className="w-full h-10 px-3 rounded-md border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-red-400 focus:outline-none"
                                 >
                                   <option value="">请选择小组</option>
                                   {groups.map((g) => (
@@ -862,7 +862,7 @@ export default function Home() {
                       {allUsers.map((u, index) => (
                         <div
                           key={u.id}
-                          className="p-4 rounded-xl bg-gray-50 border border-gray-200 hover:bg-white hover:shadow-md transition-all duration-300"
+                          className="p-4 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 hover:bg-white hover:shadow-md transition-all duration-300"
                           style={{ animationDelay: `${index * 50}ms` }}
                         >
                           <div className="flex items-center justify-between">
@@ -881,8 +881,8 @@ export default function Home() {
                                 )}
                               </div>
                               <div>
-                                <p className="font-medium text-gray-800">{u.name}</p>
-                                <p className="text-sm text-gray-500">
+                                <p className="font-medium text-gray-800 dark:text-gray-200">{u.name}</p>
+                                <p className="text-sm text-gray-500 dark:text-gray-400">
                                   {u.role === "teacher" ? "教师" : `学生 - ${u.groups?.name || "未分配小组"}`}
                                 </p>
                               </div>
@@ -903,27 +903,27 @@ export default function Home() {
                                   <Button
                                     size="sm"
                                     variant="outline"
-                                    className="border-gray-300 text-gray-700 hover:bg-gray-100"
+                                    className="border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-600"
                                     onClick={() => setEditingUser(u)}
                                   >
                                     修改密码
                                   </Button>
                                 </DialogTrigger>
-                                <DialogContent className="bg-white max-w-sm animate-scale-in">
+                                <DialogContent className="bg-white dark:bg-gray-800 max-w-sm animate-scale-in">
                                   <DialogHeader>
-                                    <DialogTitle className="text-gray-800">
+                                    <DialogTitle className="text-gray-800 dark:text-gray-200">
                                       修改 {u.name} 的密码
                                     </DialogTitle>
                                   </DialogHeader>
                                   <div className="space-y-4 py-4">
                                     <div className="space-y-2">
-                                      <Label className="text-gray-700">新密码</Label>
+                                      <Label className="text-gray-700 dark:text-gray-300">新密码</Label>
                                       <Input
                                         type="password"
                                         value={editPassword}
                                         onChange={(e) => setEditPassword(e.target.value)}
                                         placeholder="请输入新密码"
-                                        className="border-gray-300 focus:border-red-400"
+                                        className="border-gray-300 dark:border-gray-600 focus:border-red-400"
                                       />
                                     </div>
                                   </div>
@@ -947,7 +947,7 @@ export default function Home() {
                                     <Trash2 className="h-4 w-4" />
                                   </Button>
                                 </AlertDialogTrigger>
-                                <AlertDialogContent className="bg-white">
+                                <AlertDialogContent className="bg-white dark:bg-gray-800">
                                   <AlertDialogHeader>
                                     <AlertDialogTitle>确认删除</AlertDialogTitle>
                                     <AlertDialogDescription>
@@ -977,7 +977,7 @@ export default function Home() {
 
             {/* 小组管理（管理员） */}
             <TabsContent value="groups" className="animate-fade-in-up">
-              <Card className="bg-white shadow-lg border border-gray-200">
+              <Card className="bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-gray-800">
                     <Users className="h-5 w-5 text-red-500" />
@@ -995,9 +995,9 @@ export default function Home() {
                       {groups.map((group) => (
                         <div
                           key={group.id}
-                          className="p-4 rounded-xl bg-gray-50 border border-gray-200"
+                          className="p-4 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 hover:bg-white dark:hover:bg-gray-600 hover:shadow-md transition-all duration-300"
                         >
-                          <h3 className="font-medium text-gray-800">{group.name}</h3>
+                          <h3 className="font-medium text-gray-800 dark:text-gray-200">{group.name}</h3>
                           <p className="text-sm text-gray-500 mt-1">
                             {group.description || "暂无描述"}
                           </p>
@@ -1011,7 +1011,7 @@ export default function Home() {
 
             {/* 评分排行（管理员） */}
             <TabsContent value="scores" className="animate-fade-in-up">
-              <Card className="bg-white shadow-lg border border-gray-200">
+              <Card className="bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-gray-800">
                     <BarChart3 className="h-5 w-5 text-red-500" />
@@ -1034,7 +1034,7 @@ export default function Home() {
                         .map((analysis, index) => (
                           <div
                             key={analysis.id}
-                            className="p-4 rounded-xl bg-gray-50 border border-gray-200"
+                            className="p-4 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 hover:bg-white dark:hover:bg-gray-600 hover:shadow-md transition-all duration-300"
                           >
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-3">
@@ -1052,10 +1052,10 @@ export default function Home() {
                                   #{index + 1}
                                 </div>
                                 <div>
-                                  <p className="font-medium text-gray-800">
+                                  <p className="font-medium text-gray-800 dark:text-gray-200">
                                     {analysis.projects?.name || "-"}
                                   </p>
-                                  <p className="text-sm text-gray-500">
+                                  <p className="text-sm text-gray-500 dark:text-gray-400">
                                     {analysis.projects?.groups?.name || "-"}
                                   </p>
                                 </div>
@@ -1080,21 +1080,21 @@ export default function Home() {
             <TabsList className="glass grid w-full grid-cols-3 max-w-lg mx-auto">
               <TabsTrigger
                 value="groups"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
               >
                 <Users className="h-4 w-4 mr-2" />
                 小组管理
               </TabsTrigger>
               <TabsTrigger
                 value="projects"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
               >
                 <FolderOpen className="h-4 w-4 mr-2" />
                 项目浏览
               </TabsTrigger>
               <TabsTrigger
                 value="scores"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
               >
                 <BarChart3 className="h-4 w-4 mr-2" />
                 评分排行
@@ -1176,7 +1176,7 @@ export default function Home() {
                       {groups.map((group, index) => (
                         <div
                           key={group.id}
-                          className="p-4 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 hover:shadow-md transition-all duration-300 animate-slide-in-right"
+                          className="p-4 rounded-xl bg-white/50 dark:bg-gray-700/50 border border-emerald-100/50 dark:border-emerald-800/50 hover:bg-white/80 dark:hover:bg-gray-600/80 hover:shadow-md transition-all duration-300 animate-slide-in-right"
                           style={{ animationDelay: `${index * 50}ms` }}
                         >
                           <div className="flex items-start justify-between">
@@ -1206,7 +1206,7 @@ export default function Home() {
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
                               </AlertDialogTrigger>
-                              <AlertDialogContent className="glass animate-scale-in">
+                              <AlertDialogContent className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 animate-scale-in">
                                 <AlertDialogHeader>
                                   <AlertDialogTitle>确认删除</AlertDialogTitle>
                                   <AlertDialogDescription>
@@ -1272,7 +1272,7 @@ export default function Home() {
                       {projects.map((project, index) => (
                         <div
                           key={project.id}
-                          className="p-4 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 hover:shadow-md transition-all duration-300 cursor-pointer animate-slide-in-right"
+                          className="p-4 rounded-xl bg-white/50 dark:bg-gray-700/50 border border-emerald-100/50 dark:border-emerald-800/50 hover:bg-white/80 dark:hover:bg-gray-600/80 hover:shadow-md transition-all duration-300 cursor-pointer animate-slide-in-right"
                           style={{ animationDelay: `${index * 50}ms` }}
                           onClick={() => selectProject(project)}
                         >
@@ -1324,7 +1324,7 @@ export default function Home() {
                         文档列表
                       </h4>
                       {documents.length === 0 ? (
-                        <p className="text-sm text-muted-foreground text-center py-4 bg-white/30 rounded-xl">
+                        <p className="text-sm text-muted-foreground dark:text-gray-400 text-center py-4 bg-white/30 dark:bg-gray-700/30 rounded-xl">
                           暂无文档
                         </p>
                       ) : (
@@ -1332,7 +1332,7 @@ export default function Home() {
                           {documents.map((doc) => (
                             <div
                               key={doc.id}
-                              className="flex items-center justify-between p-3 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 transition-all"
+                              className="flex items-center justify-between p-3 rounded-xl bg-white/50 dark:bg-gray-700/50 border border-emerald-100/50 dark:border-emerald-800/50 hover:bg-white/80 dark:hover:bg-gray-600/80 transition-all"
                             >
                               <div className="flex items-center gap-3">
                                 <span className="text-2xl">
@@ -1507,14 +1507,14 @@ export default function Home() {
             <TabsList className="glass grid w-full grid-cols-2 max-w-md mx-auto">
               <TabsTrigger
                 value="projects"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
               >
                 <FolderOpen className="h-4 w-4 mr-2" />
                 我的项目
               </TabsTrigger>
               <TabsTrigger
                 value="scores"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
+                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
               >
                 <BarChart3 className="h-4 w-4 mr-2" />
                 评分排行
@@ -1644,7 +1644,7 @@ export default function Home() {
                                     <Trash2 className="h-3.5 w-3.5" />
                                   </Button>
                                 </AlertDialogTrigger>
-                                <AlertDialogContent className="glass animate-scale-in">
+                                <AlertDialogContent className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 animate-scale-in">
                                   <AlertDialogHeader>
                                     <AlertDialogTitle>确认删除</AlertDialogTitle>
                                     <AlertDialogDescription>
