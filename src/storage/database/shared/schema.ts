@@ -67,9 +67,9 @@ export const documents = pgTable(
 	{
 		id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
 		project_id: varchar("project_id", { length: 36 }).notNull().references(() => projects.id, { onDelete: "cascade" }),
-		file_name: varchar("file_name", { length: 255 }).notNull(),
-		file_key: varchar("file_key", { length: 500 }).notNull(), // 对象存储key
-		file_type: varchar("file_type", { length: 50 }).notNull(), // pdf, docx, pptx等
+		file_name: varchar("file_name", { length: 500 }).notNull(),
+		file_key: varchar("file_key", { length: 1000 }).notNull(), // 对象存储key
+		file_type: varchar("file_type", { length: 100 }).notNull(), // pdf, docx, pptx等
 		file_size: integer("file_size").notNull(), // 文件大小(字节)
 		uploaded_by: varchar("uploaded_by", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }), // 上传者
 		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

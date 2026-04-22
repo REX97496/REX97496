@@ -37,6 +37,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import {
   Upload,
   FileText,
@@ -617,16 +618,16 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-mesh">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-emerald-50/30 to-teal-50/30 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 transition-colors duration-300">
       {/* 装饰性背景 */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-200/20 rounded-full blur-3xl animate-float" />
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-teal-200/20 rounded-full blur-3xl animate-float delay-500" />
-        <div className="absolute top-1/3 right-1/3 w-64 h-64 bg-green-200/20 rounded-full blur-3xl animate-float delay-300" />
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-200/20 dark:bg-emerald-500/5 rounded-full blur-3xl animate-float" />
+        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-teal-200/20 dark:bg-teal-500/5 rounded-full blur-3xl animate-float delay-500" />
+        <div className="absolute top-1/3 right-1/3 w-64 h-64 bg-green-200/20 dark:bg-green-500/5 rounded-full blur-3xl animate-float delay-300" />
       </div>
 
       {/* 头部 */}
-      <header className="sticky top-0 z-50 glass border-b border-emerald-100/50">
+      <header className="sticky top-0 z-50 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm border-b border-emerald-100/50 dark:border-gray-700">
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -637,10 +638,10 @@ export default function Home() {
                 </div>
               </div>
               <div>
-                <h1 className="text-xl font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-emerald-700 bg-clip-text text-transparent">
+                <h1 className="text-xl font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-emerald-700 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-400 bg-clip-text text-transparent">
                   智能项目评审系统
                 </h1>
-                <p className="text-xs text-muted-foreground flex items-center gap-1">
+                <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
                   <Sparkles className="h-3 w-3" />
                   AI 驱动的多维度文档分析
                 </p>
@@ -649,12 +650,13 @@ export default function Home() {
 
             {/* 用户信息 */}
             <div className="flex items-center gap-3">
+              <ThemeToggle />
               <Badge
                 variant="outline"
                 className={
                   user.role === "admin"
-                    ? "border-red-200 text-red-700"
-                    : "border-emerald-200 text-emerald-700"
+                    ? "border-red-200 text-red-700 dark:border-red-500 dark:text-red-400"
+                    : "border-emerald-200 text-emerald-700 dark:border-emerald-500 dark:text-emerald-400"
                 }
               >
                 {user.role === "admin" ? (
@@ -678,9 +680,9 @@ export default function Home() {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
-                    className="relative h-9 w-9 rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 hover:from-emerald-200 hover:to-teal-200"
+                    className="relative h-9 w-9 rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 hover:from-emerald-200 hover:to-teal-200 dark:from-emerald-800 dark:to-teal-800 dark:hover:from-emerald-700 dark:hover:to-teal-700"
                   >
-                    <User className="h-4 w-4 text-emerald-700" />
+                    <User className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-56 bg-white border border-gray-200" align="end">

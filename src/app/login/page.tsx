@@ -9,7 +9,6 @@ import { Label } from "@/components/ui/label";
 import {
   GraduationCap,
   Users,
-  BookOpen,
   Sparkles,
   Loader2,
   User,
@@ -17,6 +16,7 @@ import {
   Shield,
   Lock,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 
 type Role = "admin" | "teacher" | "student";
 
@@ -69,7 +69,6 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      // 添加超时控制
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 10000);
 
@@ -118,12 +117,17 @@ export default function LoginPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-green-50 flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-teal-50 to-green-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 flex items-center justify-center p-4 relative overflow-hidden transition-colors duration-300">
+      {/* 主题切换按钮 */}
+      <div className="absolute top-4 right-4 z-20">
+        <ThemeToggle />
+      </div>
+
       {/* 装饰性背景 */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-200/30 rounded-full blur-3xl animate-float" />
-        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-teal-200/30 rounded-full blur-3xl animate-float delay-500" />
-        <div className="absolute top-1/3 right-1/3 w-64 h-64 bg-green-200/30 rounded-full blur-3xl animate-float delay-300" />
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-200/30 dark:bg-emerald-500/10 rounded-full blur-3xl animate-float" />
+        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-teal-200/30 dark:bg-teal-500/10 rounded-full blur-3xl animate-float delay-500" />
+        <div className="absolute top-1/3 right-1/3 w-64 h-64 bg-green-200/30 dark:bg-green-500/10 rounded-full blur-3xl animate-float delay-300" />
       </div>
 
       <div className="w-full max-w-md relative z-10 animate-fade-in-up">
@@ -137,22 +141,22 @@ export default function LoginPage() {
               </div>
             </div>
           </div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-emerald-700 bg-clip-text text-transparent">
+          <h1 className="text-3xl font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-emerald-700 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-400 bg-clip-text text-transparent">
             智能项目评审系统
           </h1>
-          <p className="text-sm text-emerald-600 mt-2 flex items-center justify-center gap-1">
+          <p className="text-sm text-emerald-600 dark:text-emerald-400 mt-2 flex items-center justify-center gap-1">
             <Sparkles className="h-3 w-3" />
             AI 驱动的多维度文档分析
           </p>
         </div>
 
-        {/* 登录卡片 - 降低透明度，提高可读性 */}
-        <Card className="bg-white/95 backdrop-blur-sm shadow-2xl border border-emerald-100 animate-scale-in overflow-hidden">
-          <CardHeader className="pb-2 bg-gradient-to-r from-emerald-50 to-teal-50">
-            <CardTitle className="text-center text-lg text-emerald-800">选择登录身份</CardTitle>
+        {/* 登录卡片 */}
+        <Card className="bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm shadow-2xl border border-emerald-100 dark:border-gray-700 animate-scale-in overflow-hidden">
+          <CardHeader className="pb-2 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-gray-700 dark:to-gray-700">
+            <CardTitle className="text-center text-lg text-emerald-800 dark:text-emerald-300">选择登录身份</CardTitle>
           </CardHeader>
           <CardContent className="pt-4">
-            {/* 自定义滑动切换按钮 - 提高对比度 */}
+            {/* 自定义滑动切换按钮 - 高对比度版本 */}
             <div className="relative mb-6">
               {/* 滑动背景指示器 */}
               <div
@@ -167,18 +171,18 @@ export default function LoginPage() {
                 }}
               />
 
-              {/* 按钮容器 - 使用实色背景提高对比度 */}
-              <div className="relative flex bg-gray-200 rounded-lg p-1">
+              {/* 按钮容器 - 深色背景，高对比度 */}
+              <div className="relative flex bg-gray-300 dark:bg-gray-600 rounded-lg p-1">
                 {tabs.map((tab) => {
                   const Icon = tab.icon;
                   return (
                     <button
                       key={tab.value}
                       onClick={() => setActiveTab(tab.value)}
-                      className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-md transition-colors duration-300 relative z-10 ${
+                      className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-md transition-all duration-300 relative z-10 ${
                         activeTab === tab.value
-                          ? "text-white font-semibold"
-                          : "text-gray-700 hover:text-gray-900"
+                          ? "text-white font-bold"
+                          : "text-gray-800 dark:text-gray-100 hover:text-gray-900 dark:hover:text-white font-medium"
                       }`}
                     >
                       <Icon className="h-4 w-4" />
@@ -200,14 +204,14 @@ export default function LoginPage() {
                 }`}
               >
                 <div className="space-y-4">
-                  <div className="flex items-center gap-3 p-3 rounded-lg bg-gradient-to-r from-red-50 to-orange-50 border border-red-100">
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/30 dark:to-orange-900/30 border border-red-100 dark:border-red-800">
                     <Shield className="h-5 w-5 text-red-500 flex-shrink-0" />
-                    <p className="text-sm text-red-700">
+                    <p className="text-sm text-red-700 dark:text-red-300">
                       管理员可以管理所有用户、设置密码、分配权限
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="adminName" className="text-gray-700 font-medium">
+                    <Label htmlFor="adminName" className="text-gray-700 dark:text-gray-300 font-medium">
                       用户名
                     </Label>
                     <Input
@@ -215,11 +219,11 @@ export default function LoginPage() {
                       placeholder="请输入管理员用户名"
                       value={adminForm.name}
                       onChange={(e) => setAdminForm({ ...adminForm, name: e.target.value })}
-                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
+                      className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-emerald-400 focus:ring-emerald-400"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="adminPassword" className="text-gray-700 font-medium">
+                    <Label htmlFor="adminPassword" className="text-gray-700 dark:text-gray-300 font-medium">
                       <Lock className="h-3 w-3 inline mr-1" />
                       密码
                     </Label>
@@ -229,7 +233,7 @@ export default function LoginPage() {
                       placeholder="请输入密码"
                       value={adminForm.password}
                       onChange={(e) => setAdminForm({ ...adminForm, password: e.target.value })}
-                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
+                      className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-emerald-400 focus:ring-emerald-400"
                       onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                     />
                   </div>
@@ -257,14 +261,14 @@ export default function LoginPage() {
                 }`}
               >
                 <div className="space-y-4">
-                  <div className="flex items-center gap-3 p-3 rounded-lg bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-100">
-                    <BookOpen className="h-5 w-5 text-blue-500 flex-shrink-0" />
-                    <p className="text-sm text-blue-700">
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-900/30 dark:to-cyan-900/30 border border-blue-100 dark:border-blue-800">
+                    <GraduationCap className="h-5 w-5 text-blue-500 flex-shrink-0" />
+                    <p className="text-sm text-blue-700 dark:text-blue-300">
                       教师可以创建小组、管理学生、评论项目成果
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="teacherName" className="text-gray-700 font-medium">
+                    <Label htmlFor="teacherName" className="text-gray-700 dark:text-gray-300 font-medium">
                       姓名
                     </Label>
                     <Input
@@ -272,11 +276,11 @@ export default function LoginPage() {
                       placeholder="请输入您的姓名"
                       value={teacherForm.name}
                       onChange={(e) => setTeacherForm({ ...teacherForm, name: e.target.value })}
-                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
+                      className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-emerald-400 focus:ring-emerald-400"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="teacherPassword" className="text-gray-700 font-medium">
+                    <Label htmlFor="teacherPassword" className="text-gray-700 dark:text-gray-300 font-medium">
                       <Lock className="h-3 w-3 inline mr-1" />
                       密码
                     </Label>
@@ -286,7 +290,7 @@ export default function LoginPage() {
                       placeholder="请输入密码"
                       value={teacherForm.password}
                       onChange={(e) => setTeacherForm({ ...teacherForm, password: e.target.value })}
-                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
+                      className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-emerald-400 focus:ring-emerald-400"
                       onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                     />
                   </div>
@@ -314,14 +318,14 @@ export default function LoginPage() {
                 }`}
               >
                 <div className="space-y-4">
-                  <div className="flex items-center gap-3 p-3 rounded-lg bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-100">
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/30 dark:to-pink-900/30 border border-purple-100 dark:border-purple-800">
                     <Users className="h-5 w-5 text-purple-500 flex-shrink-0" />
-                    <p className="text-sm text-purple-700">
+                    <p className="text-sm text-purple-700 dark:text-purple-300">
                       学生可以上传文档、查看分析结果、管理小组项目
                     </p>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="studentName" className="text-gray-700 font-medium">
+                    <Label htmlFor="studentName" className="text-gray-700 dark:text-gray-300 font-medium">
                       姓名
                     </Label>
                     <Input
@@ -329,11 +333,11 @@ export default function LoginPage() {
                       placeholder="请输入您的姓名"
                       value={studentForm.name}
                       onChange={(e) => setStudentForm({ ...studentForm, name: e.target.value })}
-                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
+                      className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-emerald-400 focus:ring-emerald-400"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="phone" className="text-gray-700 font-medium">
+                    <Label htmlFor="phone" className="text-gray-700 dark:text-gray-300 font-medium">
                       <Phone className="h-3 w-3 inline mr-1" />
                       电话
                     </Label>
@@ -342,11 +346,11 @@ export default function LoginPage() {
                       placeholder="请输入您的电话号码"
                       value={studentForm.phone}
                       onChange={(e) => setStudentForm({ ...studentForm, phone: e.target.value })}
-                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
+                      className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-emerald-400 focus:ring-emerald-400"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="groupName" className="text-gray-700 font-medium">
+                    <Label htmlFor="groupName" className="text-gray-700 dark:text-gray-300 font-medium">
                       小组名称
                     </Label>
                     <Input
@@ -356,11 +360,11 @@ export default function LoginPage() {
                       onChange={(e) =>
                         setStudentForm({ ...studentForm, groupName: e.target.value })
                       }
-                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
+                      className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-emerald-400 focus:ring-emerald-400"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="studentPassword" className="text-gray-700 font-medium">
+                    <Label htmlFor="studentPassword" className="text-gray-700 dark:text-gray-300 font-medium">
                       <Lock className="h-3 w-3 inline mr-1" />
                       密码
                     </Label>
@@ -372,7 +376,7 @@ export default function LoginPage() {
                       onChange={(e) =>
                         setStudentForm({ ...studentForm, password: e.target.value })
                       }
-                      className="border-gray-300 focus:border-emerald-400 focus:ring-emerald-400 bg-white"
+                      className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-emerald-400 focus:ring-emerald-400"
                       onKeyDown={(e) => e.key === "Enter" && handleLogin()}
                     />
                   </div>
@@ -394,7 +398,7 @@ export default function LoginPage() {
           </CardContent>
         </Card>
 
-        <p className="text-center text-xs text-gray-500 mt-6">
+        <p className="text-center text-xs text-gray-500 dark:text-gray-400 mt-6">
           首次登录请联系管理员设置账户和密码
         </p>
       </div>
