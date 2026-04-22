@@ -28,7 +28,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -194,6 +194,11 @@ export default function Home() {
   const [memberDialogOpen, setMemberDialogOpen] = useState(false);
   const [memberDialogGroup, setMemberDialogGroup] = useState<Group | null>(null);
   const [allStudents, setAllStudents] = useState<User[]>([]);
+
+  // 标签页选中状态（用于滑块动画）
+  const [adminTab, setAdminTab] = useState("users");
+  const [teacherTab, setTeacherTab] = useState("groups");
+  const [studentTab, setStudentTab] = useState("projects");
 
   // 检查登录状态
   useEffect(() => {
@@ -769,30 +774,56 @@ export default function Home() {
       <main className="container mx-auto px-4 py-4 relative z-10">
         {user.role === "admin" ? (
           // 管理员视图
-          <Tabs defaultValue="users" className="space-y-4">
-            <TabsList className="glass grid w-full grid-cols-3 max-w-lg mx-auto">
-              <TabsTrigger
-                value="users"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-orange-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
-              >
-                <UserPlus className="h-4 w-4 mr-2" />
-                用户管理
-              </TabsTrigger>
-              <TabsTrigger
-                value="groups"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-orange-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
-              >
-                <Users className="h-4 w-4 mr-2" />
-                小组管理
-              </TabsTrigger>
-              <TabsTrigger
-                value="scores"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-orange-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
-              >
-                <BarChart3 className="h-4 w-4 mr-2" />
-                评分排行
-              </TabsTrigger>
-            </TabsList>
+          <Tabs value={adminTab} onValueChange={setAdminTab} className="space-y-4">
+            <div className="relative mx-auto max-w-lg bg-red-50/60 dark:bg-gray-700/70 rounded-lg p-1">
+              {/* 滑块 */}
+              <div
+                className="absolute top-1 bottom-1 left-1 w-[calc(33.333%-2px)] bg-gradient-to-r from-red-500 to-orange-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
+                style={{
+                  transform:
+                    adminTab === "groups"
+                      ? "translateX(calc(100% + 3px))"
+                      : adminTab === "scores"
+                      ? "translateX(calc(200% + 6px))"
+                      : "translateX(0)",
+                }}
+              />
+              <div className="relative flex rounded-md z-20">
+                <button
+                  onClick={() => setAdminTab("users")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                    adminTab === "users"
+                      ? "text-white font-bold"
+                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
+                  }`}
+                >
+                  <UserPlus className="h-4 w-4" />
+                  <span className="text-sm">用户管理</span>
+                </button>
+                <button
+                  onClick={() => setAdminTab("groups")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                    adminTab === "groups"
+                      ? "text-white font-bold"
+                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
+                  }`}
+                >
+                  <Users className="h-4 w-4" />
+                  <span className="text-sm">小组管理</span>
+                </button>
+                <button
+                  onClick={() => setAdminTab("scores")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                    adminTab === "scores"
+                      ? "text-white font-bold"
+                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
+                  }`}
+                >
+                  <BarChart3 className="h-4 w-4" />
+                  <span className="text-sm">评分排行</span>
+                </button>
+              </div>
+            </div>
 
             {/* 用户管理 */}
             <TabsContent value="users" className="animate-fade-in-up">
@@ -1168,30 +1199,56 @@ export default function Home() {
           </Tabs>
         ) : user.role === "teacher" ? (
           // 教师视图
-          <Tabs defaultValue="groups" className="space-y-4">
-            <TabsList className="glass grid w-full grid-cols-3 max-w-lg mx-auto">
-              <TabsTrigger
-                value="groups"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
-              >
-                <Users className="h-4 w-4 mr-2" />
-                小组管理
-              </TabsTrigger>
-              <TabsTrigger
-                value="projects"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
-              >
-                <FolderOpen className="h-4 w-4 mr-2" />
-                项目浏览
-              </TabsTrigger>
-              <TabsTrigger
-                value="scores"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
-              >
-                <BarChart3 className="h-4 w-4 mr-2" />
-                评分排行
-              </TabsTrigger>
-            </TabsList>
+          <Tabs value={teacherTab} onValueChange={setTeacherTab} className="space-y-4">
+            <div className="relative mx-auto max-w-lg bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1">
+              {/* 滑块 */}
+              <div
+                className="absolute top-1 bottom-1 left-1 w-[calc(33.333%-2px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
+                style={{
+                  transform:
+                    teacherTab === "projects"
+                      ? "translateX(calc(100% + 3px))"
+                      : teacherTab === "scores"
+                      ? "translateX(calc(200% + 6px))"
+                      : "translateX(0)",
+                }}
+              />
+              <div className="relative flex rounded-md z-20">
+                <button
+                  onClick={() => setTeacherTab("groups")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                    teacherTab === "groups"
+                      ? "text-white font-bold"
+                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
+                  }`}
+                >
+                  <Users className="h-4 w-4" />
+                  <span className="text-sm">小组管理</span>
+                </button>
+                <button
+                  onClick={() => setTeacherTab("projects")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                    teacherTab === "projects"
+                      ? "text-white font-bold"
+                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
+                  }`}
+                >
+                  <FolderOpen className="h-4 w-4" />
+                  <span className="text-sm">项目浏览</span>
+                </button>
+                <button
+                  onClick={() => setTeacherTab("scores")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                    teacherTab === "scores"
+                      ? "text-white font-bold"
+                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
+                  }`}
+                >
+                  <BarChart3 className="h-4 w-4" />
+                  <span className="text-sm">评分排行</span>
+                </button>
+              </div>
+            </div>
 
             {/* 小组管理 */}
             <TabsContent value="groups" className="animate-fade-in-up">
@@ -1610,23 +1667,43 @@ export default function Home() {
           </Tabs>
         ) : (
           // 学生视图
-          <Tabs defaultValue="projects" className="space-y-4">
-            <TabsList className="glass grid w-full grid-cols-2 max-w-md mx-auto">
-              <TabsTrigger
-                value="projects"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
-              >
-                <FolderOpen className="h-4 w-4 mr-2" />
-                我的项目
-              </TabsTrigger>
-              <TabsTrigger
-                value="scores"
-                className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300 text-gray-700 dark:text-gray-300"
-              >
-                <BarChart3 className="h-4 w-4 mr-2" />
-                评分排行
-              </TabsTrigger>
-            </TabsList>
+          <Tabs value={studentTab} onValueChange={setStudentTab} className="space-y-4">
+            <div className="relative mx-auto max-w-md bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1">
+              {/* 滑块 */}
+              <div
+                className="absolute top-1 bottom-1 left-1 w-[calc(50%-2px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
+                style={{
+                  transform:
+                    studentTab === "scores"
+                      ? "translateX(calc(100% + 3px))"
+                      : "translateX(0)",
+                }}
+              />
+              <div className="relative flex rounded-md z-20">
+                <button
+                  onClick={() => setStudentTab("projects")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                    studentTab === "projects"
+                      ? "text-white font-bold"
+                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
+                  }`}
+                >
+                  <FolderOpen className="h-4 w-4" />
+                  <span className="text-sm">我的项目</span>
+                </button>
+                <button
+                  onClick={() => setStudentTab("scores")}
+                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                    studentTab === "scores"
+                      ? "text-white font-bold"
+                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
+                  }`}
+                >
+                  <BarChart3 className="h-4 w-4" />
+                  <span className="text-sm">评分排行</span>
+                </button>
+              </div>
+            </div>
 
             {/* 我的项目 - 学生视图 */}
             <TabsContent value="projects" className="space-y-4 animate-fade-in-up">
