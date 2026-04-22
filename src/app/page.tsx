@@ -48,6 +48,10 @@ import {
   CheckCircle2,
   Clock,
   Loader2,
+  Sparkles,
+  TrendingUp,
+  Award,
+  Zap,
 } from "lucide-react";
 
 interface Project {
@@ -323,35 +327,61 @@ export default function Home() {
     setDetailDialogOpen(true);
   };
 
+  // 获取分数颜色
+  const getScoreColor = (score: number) => {
+    if (score >= 90) return "text-emerald-600";
+    if (score >= 80) return "text-green-600";
+    if (score >= 70) return "text-yellow-600";
+    if (score >= 60) return "text-orange-600";
+    return "text-red-600";
+  };
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-mesh">
+      {/* 装饰性背景 */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-200/20 rounded-full blur-3xl animate-float" />
+        <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-teal-200/20 rounded-full blur-3xl animate-float delay-500" />
+        <div className="absolute top-1/3 right-1/3 w-64 h-64 bg-green-200/20 rounded-full blur-3xl animate-float delay-300" />
+      </div>
+
       {/* 头部 */}
-      <header className="border-b bg-card">
+      <header className="sticky top-0 z-50 glass border-b border-emerald-100/50">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <BarChart3 className="h-8 w-8 text-primary" />
+            <div className="flex items-center gap-3 animate-fade-in-up">
+              <div className="relative">
+                <div className="absolute inset-0 bg-gradient-to-r from-emerald-400 to-teal-400 rounded-xl blur-lg opacity-50 animate-pulse" />
+                <div className="relative bg-gradient-to-br from-emerald-500 to-teal-500 p-2.5 rounded-xl shadow-lg">
+                  <BarChart3 className="h-7 w-7 text-white" />
+                </div>
+              </div>
               <div>
-                <h1 className="text-2xl font-bold">智能项目评审系统</h1>
-                <p className="text-sm text-muted-foreground">
-                  自动分析文档并生成多维度评分
+                <h1 className="text-2xl font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-emerald-700 bg-clip-text text-transparent">
+                  智能项目评审系统
+                </h1>
+                <p className="text-sm text-muted-foreground flex items-center gap-1">
+                  <Sparkles className="h-3 w-3" />
+                  AI 驱动的多维度文档分析
                 </p>
               </div>
             </div>
             <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
               <DialogTrigger asChild>
-                <Button>
+                <Button className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300 hover:scale-105">
                   <Plus className="h-4 w-4 mr-2" />
                   新建项目
                 </Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="glass animate-scale-in">
                 <DialogHeader>
-                  <DialogTitle>新建项目</DialogTitle>
+                  <DialogTitle className="text-xl bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
+                    新建项目
+                  </DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4 py-4">
                   <div className="space-y-2">
-                    <Label htmlFor="name">项目名称</Label>
+                    <Label htmlFor="name" className="text-emerald-700">项目名称</Label>
                     <Input
                       id="name"
                       value={newProject.name}
@@ -359,10 +389,11 @@ export default function Home() {
                         setNewProject({ ...newProject, name: e.target.value })
                       }
                       placeholder="请输入项目名称"
+                      className="border-emerald-200 focus:border-emerald-400 focus:ring-emerald-400"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="group">小组名称</Label>
+                    <Label htmlFor="group" className="text-emerald-700">小组名称</Label>
                     <Input
                       id="group"
                       value={newProject.group_name}
@@ -373,10 +404,11 @@ export default function Home() {
                         })
                       }
                       placeholder="请输入小组名称"
+                      className="border-emerald-200 focus:border-emerald-400 focus:ring-emerald-400"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="desc">项目描述</Label>
+                    <Label htmlFor="desc" className="text-emerald-700">项目描述</Label>
                     <Textarea
                       id="desc"
                       value={newProject.description}
@@ -387,11 +419,17 @@ export default function Home() {
                         })
                       }
                       placeholder="请输入项目描述（可选）"
+                      className="border-emerald-200 focus:border-emerald-400 focus:ring-emerald-400"
                     />
                   </div>
                 </div>
                 <DialogFooter>
-                  <Button onClick={createProject}>创建</Button>
+                  <Button 
+                    onClick={createProject}
+                    className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
+                  >
+                    创建
+                  </Button>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -399,102 +437,150 @@ export default function Home() {
         </div>
       </header>
 
-      {/* 主内容 */}
-      <main className="container mx-auto px-4 py-6">
+      {/* 统计卡片 */}
+      <div className="container mx-auto px-4 py-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          {[
+            { icon: FolderOpen, label: "项目总数", value: projects.length, color: "from-blue-400 to-cyan-400" },
+            { icon: FileText, label: "文档数量", value: documents.length, color: "from-purple-400 to-pink-400" },
+            { icon: CheckCircle2, label: "已完成分析", value: analyses.length, color: "from-emerald-400 to-teal-400" },
+            { icon: Award, label: "平均分数", value: analyses.length > 0 ? (analyses.reduce((sum, a) => sum + parseFloat(a.total_score), 0) / analyses.length).toFixed(1) : "-", color: "from-orange-400 to-red-400" },
+          ].map((stat, index) => (
+            <Card 
+              key={stat.label}
+              className={`card-gradient hover-lift animate-fade-in-up border-0 shadow-lg`}
+              style={{ animationDelay: `${index * 100}ms` }}
+            >
+              <CardContent className="pt-4">
+                <div className="flex items-center gap-3">
+                  <div className={`p-2.5 rounded-xl bg-gradient-to-br ${stat.color} shadow-lg`}>
+                    <stat.icon className="h-5 w-5 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-sm text-muted-foreground">{stat.label}</p>
+                    <p className="text-2xl font-bold">{stat.value}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        {/* 主内容 */}
         <Tabs defaultValue="projects" className="space-y-4">
-          <TabsList>
-            <TabsTrigger value="projects">
+          <TabsList className="glass grid w-full grid-cols-2 max-w-md mx-auto">
+            <TabsTrigger 
+              value="projects"
+              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
+            >
               <FolderOpen className="h-4 w-4 mr-2" />
               项目管理
             </TabsTrigger>
-            <TabsTrigger value="scores">
+            <TabsTrigger 
+              value="scores"
+              className="data-[state=active]:bg-gradient-to-r data-[state=active]:from-emerald-500 data-[state=active]:to-teal-500 data-[state=active]:text-white transition-all duration-300"
+            >
               <BarChart3 className="h-4 w-4 mr-2" />
               评分排行
             </TabsTrigger>
           </TabsList>
 
           {/* 项目管理 */}
-          <TabsContent value="projects" className="space-y-4">
+          <TabsContent value="projects" className="space-y-4 animate-fade-in-up">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {/* 项目列表 */}
-              <Card className="lg:col-span-1">
+              <Card className="lg:col-span-1 card-gradient shadow-lg border-0">
                 <CardHeader>
-                  <CardTitle className="text-lg">项目列表</CardTitle>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <FolderOpen className="h-5 w-5 text-emerald-600" />
+                    项目列表
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   {loading ? (
                     <div className="flex items-center justify-center py-8">
-                      <Loader2 className="h-6 w-6 animate-spin" />
+                      <Loader2 className="h-6 w-6 animate-spin text-emerald-500" />
                     </div>
                   ) : projects.length === 0 ? (
                     <div className="text-center py-8 text-muted-foreground">
-                      暂无项目，请先创建
+                      <FolderOpen className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                      <p>暂无项目，请先创建</p>
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      {projects.map((project) => (
+                      {projects.map((project, index) => (
                         <div
                           key={project.id}
-                          className={`p-3 rounded-lg border cursor-pointer transition-colors ${
+                          className={`p-3 rounded-xl cursor-pointer transition-all duration-300 animate-slide-in-right card-shine ${
                             selectedProject?.id === project.id
-                              ? "bg-primary/10 border-primary"
-                              : "hover:bg-muted"
+                              ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30"
+                              : "bg-white/50 hover:bg-white/80 border border-emerald-100/50 hover:border-emerald-200 hover:shadow-md"
                           }`}
+                          style={{ animationDelay: `${index * 50}ms` }}
                           onClick={() => selectProject(project)}
                         >
                           <div className="flex items-start justify-between">
                             <div className="flex-1 min-w-0">
-                              <div className="font-medium truncate">
+                              <div className="font-medium truncate flex items-center gap-2">
                                 {project.name}
+                                <Badge
+                                  variant={selectedProject?.id === project.id ? "secondary" : "outline"}
+                                  className={`text-xs ${
+                                    selectedProject?.id === project.id 
+                                      ? "bg-white/20 text-white border-white/30" 
+                                      : "border-emerald-200 text-emerald-700"
+                                  }`}
+                                >
+                                  {getStatusIcon(project.status)}
+                                  <span className="ml-1">
+                                    {project.status === "pending"
+                                      ? "待分析"
+                                      : project.status === "analyzing"
+                                      ? "分析中"
+                                      : "已完成"}
+                                  </span>
+                                </Badge>
                               </div>
-                              <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
+                              <div className={`flex items-center gap-2 mt-1 text-sm ${
+                                selectedProject?.id === project.id ? "text-white/80" : "text-muted-foreground"
+                              }`}>
                                 <Users className="h-3 w-3" />
                                 {project.group_name}
                               </div>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <Badge
-                                variant={getStatusColor(project.status) as "default" | "secondary"}
-                                className="text-xs"
-                              >
-                                {getStatusIcon(project.status)}
-                                <span className="ml-1">
-                                  {project.status === "pending"
-                                    ? "待分析"
-                                    : project.status === "analyzing"
-                                    ? "分析中"
-                                    : "已完成"}
-                                </span>
-                              </Badge>
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-6 w-6"
-                                    onClick={(e) => e.stopPropagation()}
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className={`h-7 w-7 hover-scale ${
+                                    selectedProject?.id === project.id 
+                                      ? "text-white hover:bg-white/20" 
+                                      : "text-red-400 hover:text-red-500 hover:bg-red-50"
+                                  }`}
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent className="glass animate-scale-in">
+                                <AlertDialogHeader>
+                                  <AlertDialogTitle>确认删除</AlertDialogTitle>
+                                  <AlertDialogDescription>
+                                    确定要删除项目 &quot;{project.name}&quot; 吗？相关的文档和分析结果也会被删除。
+                                  </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                  <AlertDialogCancel>取消</AlertDialogCancel>
+                                  <AlertDialogAction
+                                    onClick={() => deleteProject(project.id)}
+                                    className="bg-red-500 hover:bg-red-600"
                                   >
-                                    <Trash2 className="h-3 w-3 text-destructive" />
-                                  </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>确认删除</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                      确定要删除项目 &quot;{project.name}&quot; 吗？相关的文档和分析结果也会被删除。
-                                    </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel>取消</AlertDialogCancel>
-                                    <AlertDialogAction
-                                      onClick={() => deleteProject(project.id)}
-                                    >
-                                      删除
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
-                            </div>
+                                    删除
+                                  </AlertDialogAction>
+                                </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
                           </div>
                         </div>
                       ))}
@@ -504,27 +590,28 @@ export default function Home() {
               </Card>
 
               {/* 项目详情 */}
-              <Card className="lg:col-span-2">
+              <Card className="lg:col-span-2 card-gradient shadow-lg border-0">
                 {selectedProject ? (
                   <>
                     <CardHeader>
                       <div className="flex items-center justify-between">
-                        <CardTitle className="text-lg">
+                        <CardTitle className="text-lg flex items-center gap-2">
+                          <Zap className="h-5 w-5 text-emerald-600" />
                           {selectedProject.name}
                         </CardTitle>
-                        <Badge variant="outline">
+                        <Badge variant="outline" className="border-emerald-200 text-emerald-700">
                           {selectedProject.group_name}
                         </Badge>
                       </div>
                       {selectedProject.description && (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm text-muted-foreground mt-2">
                           {selectedProject.description}
                         </p>
                       )}
                     </CardHeader>
                     <CardContent className="space-y-4">
                       {/* 文件上传 */}
-                      <div className="border-2 border-dashed rounded-lg p-4">
+                      <div className="border-2 border-dashed border-emerald-200 rounded-xl p-6 bg-gradient-to-br from-emerald-50/50 to-teal-50/50 hover:border-emerald-400 transition-colors duration-300">
                         <div className="flex items-center gap-4">
                           <Input
                             type="file"
@@ -532,11 +619,12 @@ export default function Home() {
                             onChange={(e) =>
                               setUploadFile(e.target.files?.[0] || null)
                             }
-                            className="flex-1"
+                            className="flex-1 bg-white/50"
                           />
                           <Button
                             onClick={uploadDocument}
                             disabled={!uploadFile || uploading}
+                            className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300"
                           >
                             {uploading ? (
                               <Loader2 className="h-4 w-4 animate-spin mr-2" />
@@ -546,79 +634,76 @@ export default function Home() {
                             上传
                           </Button>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-2">
+                        <p className="text-xs text-muted-foreground mt-2 text-center">
                           支持 PDF, DOC, DOCX, PPT, PPTX 格式，最大 50MB
                         </p>
                       </div>
 
                       {/* 文档列表 */}
                       <div>
-                        <h4 className="font-medium mb-2">已上传文档</h4>
+                        <h4 className="font-medium mb-3 flex items-center gap-2 text-emerald-700">
+                          <FileText className="h-4 w-4" />
+                          已上传文档
+                        </h4>
                         {documents.length === 0 ? (
-                          <p className="text-sm text-muted-foreground">
-                            暂无文档
+                          <p className="text-sm text-muted-foreground text-center py-8 bg-white/30 rounded-xl">
+                            暂无文档，请上传
                           </p>
                         ) : (
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>文件名</TableHead>
-                                <TableHead>大小</TableHead>
-                                <TableHead>上传时间</TableHead>
-                                <TableHead className="text-right">操作</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {documents.map((doc) => (
-                                <TableRow key={doc.id}>
-                                  <TableCell>
-                                    <div className="flex items-center gap-2">
-                                      <span>{getFileIcon(doc.file_type)}</span>
-                                      <span className="truncate max-w-[200px]">
-                                        {doc.file_name}
-                                      </span>
-                                    </div>
-                                  </TableCell>
-                                  <TableCell>{formatFileSize(doc.file_size)}</TableCell>
-                                  <TableCell>
-                                    {new Date(doc.created_at).toLocaleDateString()}
-                                  </TableCell>
-                                  <TableCell className="text-right">
-                                    <Button
-                                      size="sm"
-                                      variant="default"
-                                      className="mr-2"
-                                      onClick={() => analyzeDocument(doc.id)}
-                                      disabled={analyzing}
-                                    >
-                                      {analyzing ? (
-                                        <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                                      ) : (
-                                        <BarChart3 className="h-3 w-3 mr-1" />
-                                      )}
-                                      分析
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="destructive"
-                                      onClick={() => deleteDocument(doc.id)}
-                                    >
-                                      <Trash2 className="h-3 w-3" />
-                                    </Button>
-                                  </TableCell>
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
+                          <div className="space-y-2">
+                            {documents.map((doc, index) => (
+                              <div
+                                key={doc.id}
+                                className="flex items-center justify-between p-3 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 hover:shadow-md transition-all duration-300 animate-slide-in-right"
+                                style={{ animationDelay: `${index * 50}ms` }}
+                              >
+                                <div className="flex items-center gap-3 flex-1 min-w-0">
+                                  <span className="text-2xl">{getFileIcon(doc.file_type)}</span>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="font-medium truncate">{doc.file_name}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                      {formatFileSize(doc.file_size)} · {new Date(doc.created_at).toLocaleDateString()}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    size="sm"
+                                    className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-md hover:shadow-emerald-500/20 transition-all duration-300 hover:scale-105"
+                                    onClick={() => analyzeDocument(doc.id)}
+                                    disabled={analyzing}
+                                  >
+                                    {analyzing ? (
+                                      <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                                    ) : (
+                                      <Sparkles className="h-3 w-3 mr-1" />
+                                    )}
+                                    分析
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="text-red-400 hover:text-red-500 hover:bg-red-50 hover-scale"
+                                    onClick={() => deleteDocument(doc.id)}
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
                         )}
                       </div>
                     </CardContent>
                   </>
                 ) : (
-                  <CardContent className="flex items-center justify-center py-12">
+                  <CardContent className="flex items-center justify-center py-16">
                     <div className="text-center text-muted-foreground">
-                      <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                      <p>请选择一个项目查看详情</p>
+                      <div className="relative inline-block">
+                        <div className="absolute inset-0 bg-emerald-200 rounded-full blur-xl opacity-50 animate-pulse" />
+                        <FileText className="h-16 w-16 mx-auto mb-4 text-emerald-300 relative" />
+                      </div>
+                      <p className="text-lg">请选择一个项目查看详情</p>
                     </div>
                   </CardContent>
                 )}
@@ -627,169 +712,171 @@ export default function Home() {
           </TabsContent>
 
           {/* 评分排行 */}
-          <TabsContent value="scores">
-            <Card>
+          <TabsContent value="scores" className="animate-fade-in-up">
+            <Card className="card-gradient shadow-lg border-0">
               <CardHeader>
-                <CardTitle>评分排行</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5 text-emerald-600" />
+                  评分排行
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 {analyses.length === 0 ? (
                   <div className="text-center py-12 text-muted-foreground">
-                    暂无分析结果
+                    <Award className="h-16 w-16 mx-auto mb-4 opacity-30" />
+                    <p>暂无分析结果</p>
                   </div>
                 ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>排名</TableHead>
-                        <TableHead>项目名称</TableHead>
-                        <TableHead>小组</TableHead>
-                        <TableHead className="text-center">总分</TableHead>
-                        <TableHead className="text-center">科学性</TableHead>
-                        <TableHead className="text-center">分工合理性</TableHead>
-                        <TableHead className="text-center">准确性</TableHead>
-                        <TableHead className="text-center">创新性</TableHead>
-                        <TableHead className="text-right">操作</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {analyses
-                        .sort(
-                          (a, b) =>
-                            parseFloat(b.total_score) - parseFloat(a.total_score)
-                        )
-                        .map((analysis, index) => (
-                          <TableRow key={analysis.id}>
-                            <TableCell>
-                              <span
-                                className={`font-bold ${
-                                  index < 3 ? "text-primary" : ""
-                                }`}
-                              >
+                  <div className="space-y-3">
+                    {analyses
+                      .sort(
+                        (a, b) =>
+                          parseFloat(b.total_score) - parseFloat(a.total_score)
+                      )
+                      .map((analysis, index) => (
+                        <div
+                          key={analysis.id}
+                          className={`p-4 rounded-xl transition-all duration-300 animate-slide-in-right hover-lift ${
+                            index < 3
+                              ? "bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200/50 shadow-md"
+                              : "bg-white/50 border border-emerald-100/50"
+                          }`}
+                          style={{ animationDelay: `${index * 50}ms` }}
+                        >
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                              <div className={`text-3xl font-bold ${index < 3 ? "text-amber-500" : "text-muted-foreground"}`}>
                                 #{index + 1}
-                              </span>
-                            </TableCell>
-                            <TableCell>
-                              {analysis.projects?.name || "-"}
-                            </TableCell>
-                            <TableCell>
-                              {analysis.projects?.group_name || "-"}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <span className="font-bold text-lg">
-                                {parseFloat(analysis.total_score).toFixed(1)}
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {parseFloat(analysis.scientific_score).toFixed(1)}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {parseFloat(analysis.division_score).toFixed(1)}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {parseFloat(analysis.accuracy_score).toFixed(1)}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              {parseFloat(analysis.innovation_score).toFixed(1)}
-                            </TableCell>
-                            <TableCell className="text-right">
+                              </div>
+                              <div>
+                                <p className="font-medium">{analysis.projects?.name || "-"}</p>
+                                <p className="text-sm text-muted-foreground">{analysis.projects?.group_name || "-"}</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-6">
+                              <div className="grid grid-cols-4 gap-3 text-center">
+                                {[
+                                  { label: "科学性", score: analysis.scientific_score },
+                                  { label: "分工", score: analysis.division_score },
+                                  { label: "准确性", score: analysis.accuracy_score },
+                                  { label: "创新性", score: analysis.innovation_score },
+                                ].map((item) => (
+                                  <div key={item.label}>
+                                    <p className="text-xs text-muted-foreground">{item.label}</p>
+                                    <p className={`font-bold ${getScoreColor(parseFloat(item.score))}`}>
+                                      {parseFloat(item.score).toFixed(1)}
+                                    </p>
+                                  </div>
+                                ))}
+                              </div>
+                              <div className="text-center">
+                                <p className="text-xs text-muted-foreground">总分</p>
+                                <p className={`text-2xl font-bold ${getScoreColor(parseFloat(analysis.total_score))}`}>
+                                  {parseFloat(analysis.total_score).toFixed(1)}
+                                </p>
+                              </div>
                               <Button
                                 size="sm"
                                 variant="outline"
+                                className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover-scale"
                                 onClick={() => viewAnalysisDetail(analysis)}
                               >
                                 <Eye className="h-3 w-3 mr-1" />
                                 详情
                               </Button>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                    </TableBody>
-                  </Table>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
                 )}
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
-      </main>
+      </div>
 
       {/* 分析详情弹窗 */}
       <Dialog open={detailDialogOpen} onOpenChange={setDetailDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="glass max-w-2xl max-h-[80vh] overflow-y-auto animate-scale-in">
           <DialogHeader>
-            <DialogTitle>分析详情</DialogTitle>
+            <DialogTitle className="text-xl bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
+              分析详情
+            </DialogTitle>
           </DialogHeader>
           {selectedAnalysis && (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
-                <div>
+                <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50">
                   <Label className="text-muted-foreground">项目名称</Label>
-                  <p className="font-medium">
+                  <p className="font-medium text-emerald-700">
                     {selectedAnalysis.projects?.name}
                   </p>
                 </div>
-                <div>
+                <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50">
                   <Label className="text-muted-foreground">小组</Label>
-                  <p className="font-medium">
+                  <p className="font-medium text-emerald-700">
                     {selectedAnalysis.projects?.group_name}
                   </p>
                 </div>
               </div>
 
-              <div>
+              <div className="p-4 rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200/50">
                 <Label className="text-muted-foreground">总分</Label>
                 <div className="flex items-center gap-4 mt-2">
                   <Progress
                     value={parseFloat(selectedAnalysis.total_score)}
-                    className="flex-1"
+                    className="flex-1 h-3"
                   />
-                  <span className="font-bold text-2xl">
+                  <span className={`font-bold text-3xl ${getScoreColor(parseFloat(selectedAnalysis.total_score))}`}>
                     {parseFloat(selectedAnalysis.total_score).toFixed(1)}
                   </span>
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 gap-4">
+              <div className="grid grid-cols-4 gap-3">
                 {[
                   {
                     label: "科学性",
                     score: selectedAnalysis.scientific_score,
+                    icon: "🔬",
                   },
                   {
                     label: "分工合理性",
                     score: selectedAnalysis.division_score,
+                    icon: "👥",
                   },
-                  { label: "准确性", score: selectedAnalysis.accuracy_score },
+                  { label: "准确性", score: selectedAnalysis.accuracy_score, icon: "🎯" },
                   {
                     label: "创新性",
                     score: selectedAnalysis.innovation_score,
+                    icon: "💡",
                   },
                 ].map((item) => (
-                  <Card key={item.label}>
-                    <CardContent className="pt-4">
-                      <div className="text-center">
-                        <div className="text-sm text-muted-foreground">
-                          {item.label}
-                        </div>
-                        <div className="font-bold text-xl mt-1">
-                          {parseFloat(item.score).toFixed(1)}
-                        </div>
+                  <Card key={item.label} className="card-gradient shadow-md hover-lift">
+                    <CardContent className="pt-4 text-center">
+                      <span className="text-2xl">{item.icon}</span>
+                      <div className="text-sm text-muted-foreground mt-1">
+                        {item.label}
+                      </div>
+                      <div className={`font-bold text-xl mt-1 ${getScoreColor(parseFloat(item.score))}`}>
+                        {parseFloat(item.score).toFixed(1)}
                       </div>
                     </CardContent>
                   </Card>
                 ))}
               </div>
 
-              <div>
-                <Label className="text-muted-foreground">详细分析</Label>
-                <div className="mt-2 p-4 bg-muted rounded-lg whitespace-pre-wrap">
+              <div className="p-4 rounded-xl bg-white/50 border border-emerald-100/50">
+                <Label className="text-emerald-700 font-medium">详细分析</Label>
+                <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">
                   {selectedAnalysis.analysis_content}
                 </div>
               </div>
 
-              <div>
-                <Label className="text-muted-foreground">改进建议</Label>
-                <div className="mt-2 p-4 bg-muted rounded-lg whitespace-pre-wrap">
+              <div className="p-4 rounded-xl bg-gradient-to-br from-blue-50 to-cyan-50 border border-blue-200/50">
+                <Label className="text-blue-700 font-medium">改进建议</Label>
+                <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">
                   {selectedAnalysis.suggestions}
                 </div>
               </div>
