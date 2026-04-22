@@ -775,52 +775,52 @@ export default function Home() {
         {user.role === "admin" ? (
           // 管理员视图
           <Tabs value={adminTab} onValueChange={setAdminTab} className="space-y-4">
-            <div className="relative mx-auto max-w-lg bg-red-50/60 dark:bg-gray-700/70 rounded-lg p-1">
+            <div className="relative mx-auto max-w-xl bg-red-50/60 dark:bg-gray-700/70 rounded-lg p-1.5">
               {/* 滑块 */}
               <div
-                className="absolute top-1 bottom-1 left-1 w-[calc(33.333%-2px)] bg-gradient-to-r from-red-500 to-orange-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
+                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.333%-3px)] bg-gradient-to-r from-red-500 to-orange-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
                 style={{
                   transform:
                     adminTab === "groups"
-                      ? "translateX(calc(100% + 3px))"
+                      ? "translateX(calc(100% + 4px))"
                       : adminTab === "scores"
-                      ? "translateX(calc(200% + 6px))"
+                      ? "translateX(calc(200% + 8px))"
                       : "translateX(0)",
                 }}
               />
               <div className="relative flex rounded-md z-20">
                 <button
                   onClick={() => setAdminTab("users")}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
                     adminTab === "users"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
                   <UserPlus className="h-4 w-4" />
-                  <span className="text-sm">用户管理</span>
+                  <span className="text-sm whitespace-nowrap">用户管理</span>
                 </button>
                 <button
                   onClick={() => setAdminTab("groups")}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
                     adminTab === "groups"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
                   <Users className="h-4 w-4" />
-                  <span className="text-sm">小组管理</span>
+                  <span className="text-sm whitespace-nowrap">小组管理</span>
                 </button>
                 <button
                   onClick={() => setAdminTab("scores")}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
                     adminTab === "scores"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
                   <BarChart3 className="h-4 w-4" />
-                  <span className="text-sm">评分排行</span>
+                  <span className="text-sm whitespace-nowrap">评分排行</span>
                 </button>
               </div>
             </div>
@@ -1200,52 +1200,52 @@ export default function Home() {
         ) : user.role === "teacher" ? (
           // 教师视图
           <Tabs value={teacherTab} onValueChange={setTeacherTab} className="space-y-4">
-            <div className="relative mx-auto max-w-lg bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1">
+            <div className="relative mx-auto max-w-xl bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1.5">
               {/* 滑块 */}
               <div
-                className="absolute top-1 bottom-1 left-1 w-[calc(33.333%-2px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
+                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.333%-3px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
                 style={{
                   transform:
                     teacherTab === "projects"
-                      ? "translateX(calc(100% + 3px))"
+                      ? "translateX(calc(100% + 4px))"
                       : teacherTab === "scores"
-                      ? "translateX(calc(200% + 6px))"
+                      ? "translateX(calc(200% + 8px))"
                       : "translateX(0)",
                 }}
               />
               <div className="relative flex rounded-md z-20">
                 <button
                   onClick={() => setTeacherTab("groups")}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
                     teacherTab === "groups"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
                   <Users className="h-4 w-4" />
-                  <span className="text-sm">小组管理</span>
+                  <span className="text-sm whitespace-nowrap">小组管理</span>
                 </button>
                 <button
                   onClick={() => setTeacherTab("projects")}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
                     teacherTab === "projects"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
                   <FolderOpen className="h-4 w-4" />
-                  <span className="text-sm">项目浏览</span>
+                  <span className="text-sm whitespace-nowrap">项目浏览</span>
                 </button>
                 <button
                   onClick={() => setTeacherTab("scores")}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
                     teacherTab === "scores"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
                   <BarChart3 className="h-4 w-4" />
-                  <span className="text-sm">评分排行</span>
+                  <span className="text-sm whitespace-nowrap">评分排行</span>
                 </button>
               </div>
             </div>
@@ -1668,39 +1668,39 @@ export default function Home() {
         ) : (
           // 学生视图
           <Tabs value={studentTab} onValueChange={setStudentTab} className="space-y-4">
-            <div className="relative mx-auto max-w-md bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1">
+            <div className="relative mx-auto max-w-md bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1.5">
               {/* 滑块 */}
               <div
-                className="absolute top-1 bottom-1 left-1 w-[calc(50%-2px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
+                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(50%-3px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
                 style={{
                   transform:
                     studentTab === "scores"
-                      ? "translateX(calc(100% + 3px))"
+                      ? "translateX(calc(100% + 4px))"
                       : "translateX(0)",
                 }}
               />
               <div className="relative flex rounded-md z-20">
                 <button
                   onClick={() => setStudentTab("projects")}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 transition-all duration-300 ${
                     studentTab === "projects"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
                   <FolderOpen className="h-4 w-4" />
-                  <span className="text-sm">我的项目</span>
+                  <span className="text-sm whitespace-nowrap">我的项目</span>
                 </button>
                 <button
                   onClick={() => setStudentTab("scores")}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-4 transition-all duration-300 ${
                     studentTab === "scores"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
                   <BarChart3 className="h-4 w-4" />
-                  <span className="text-sm">评分排行</span>
+                  <span className="text-sm whitespace-nowrap">评分排行</span>
                 </button>
               </div>
             </div>

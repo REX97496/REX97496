@@ -154,16 +154,16 @@ export default function LoginPage() {
           </CardHeader>
           <CardContent className="pt-4 bg-gradient-to-b from-emerald-50/60 to-white/0 dark:from-gray-800 dark:to-gray-800">
             {/* 自定义滑动切换按钮 */}
-            <div className="relative mb-6 bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1">
+            <div className="relative mb-6 bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1.5">
               {/* 绿色滑动滑框 */}
               <div
-                className="absolute top-1 bottom-1 left-1 w-[calc(33.333%-2px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-20"
+                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.333%-3px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-20"
                 style={{
                   transform:
                     activeTab === "teacher"
-                      ? "translateX(calc(100% + 3px))"
+                      ? "translateX(calc(100% + 4px))"
                       : activeTab === "student"
-                      ? "translateX(calc(200% + 6px))"
+                      ? "translateX(calc(200% + 8px))"
                       : "translateX(0)",
                 }}
               />
@@ -176,14 +176,14 @@ export default function LoginPage() {
                     <button
                       key={tab.value}
                       onClick={() => setActiveTab(tab.value)}
-                      className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 transition-all duration-300 ${
+                      className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
                         activeTab === tab.value
                           ? "text-white font-bold"
                           : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                       }`}
                     >
                       <Icon className="h-4 w-4" />
-                      <span className="text-sm">{tab.label}</span>
+                      <span className="text-sm whitespace-nowrap">{tab.label}</span>
                     </button>
                   );
                 })}
