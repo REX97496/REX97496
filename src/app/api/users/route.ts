@@ -32,32 +32,46 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "需要管理员权限" }, { status: 403 });
     }
 
-    let query = client
+    // 先获取用户列表
+    let usersQuery = client
       .from("users")
-      .select(
-        `
-        id,
-        name,
-        role,
-        phone,
-        group_id,
-        created_at,
-        groups (id, name)
-      `
-      )
+      .select("id, name, role, phone, group_id, created_at")
       .order("created_at", { ascending: false });
 
     if (role) {
-      query = query.eq("role", role);
+      usersQuery = usersQuery.eq("role", role);
     }
 
-    const { data, error } = await query;
+    const { data: users, error: usersError } = await usersQuery;
 
-    if (error) {
-      throw new Error(`查询用户失败: ${error.message}`);
+    if (usersError) {
+      throw new Error(`查询用户失败: ${usersError.message}`);
     }
 
-    return NextResponse.json({ users: data });
+    // 如果有用户，获取小组信息
+    const groupsData: Record<string, { id: string; name: string }> = {};
+    const groupIds = users?.filter((u) => u.group_id).map((u) => u.group_id) || [];
+
+    if (groupIds.length > 0) {
+      const { data: groups } = await client
+        .from("groups")
+        .select("id, name")
+        .in("id", groupIds);
+
+      if (groups) {
+        groups.forEach((g) => {
+          groupsData[g.id] = g;
+        });
+      }
+    }
+
+    // 合并数据
+    const usersWithGroups = users?.map((u) => ({
+      ...u,
+      groups: u.group_id ? groupsData[u.group_id] || null : null,
+    }));
+
+    return NextResponse.json({ users: usersWithGroups });
   } catch (error) {
     console.error("查询用户失败:", error);
     return NextResponse.json(
@@ -126,24 +140,28 @@ export async function POST(request: NextRequest) {
         phone: phone || null,
         group_id: groupId || null,
       })
-      .select(
-        `
-        id,
-        name,
-        role,
-        phone,
-        group_id,
-        created_at,
-        groups (id, name)
-      `
-      )
+      .select("id, name, role, phone, group_id, created_at")
       .single();
 
     if (createError) {
       throw new Error(`创建用户失败: ${createError.message}`);
     }
 
-    return NextResponse.json({ success: true, user: newUser });
+    // 获取小组信息
+    let groupInfo = null;
+    if (newUser.group_id) {
+      const { data: group } = await client
+        .from("groups")
+        .select("id, name")
+        .eq("id", newUser.group_id)
+        .single();
+      groupInfo = group;
+    }
+
+    return NextResponse.json({
+      success: true,
+      user: { ...newUser, groups: groupInfo },
+    });
   } catch (error) {
     console.error("创建用户失败:", error);
     return NextResponse.json(
@@ -183,7 +201,7 @@ export async function PUT(request: NextRequest) {
 
     // 构建更新数据
     const updateData: Record<string, string | null> = {};
-    
+
     if (name) updateData.name = name;
     if (phone !== undefined) updateData.phone = phone || null;
     if (groupId !== undefined) updateData.group_id = groupId || null;
@@ -197,24 +215,28 @@ export async function PUT(request: NextRequest) {
       .from("users")
       .update(updateData)
       .eq("id", userId)
-      .select(
-        `
-        id,
-        name,
-        role,
-        phone,
-        group_id,
-        created_at,
-        groups (id, name)
-      `
-      )
+      .select("id, name, role, phone, group_id, created_at")
       .single();
 
     if (updateError) {
       throw new Error(`更新用户失败: ${updateError.message}`);
     }
 
-    return NextResponse.json({ success: true, user: updatedUser });
+    // 获取小组信息
+    let groupInfo = null;
+    if (updatedUser.group_id) {
+      const { data: group } = await client
+        .from("groups")
+        .select("id, name")
+        .eq("id", updatedUser.group_id)
+        .single();
+      groupInfo = group;
+    }
+
+    return NextResponse.json({
+      success: true,
+      user: { ...updatedUser, groups: groupInfo },
+    });
   } catch (error) {
     console.error("更新用户失败:", error);
     return NextResponse.json(

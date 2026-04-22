@@ -69,11 +69,22 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
+      // 添加超时控制
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+
       const res = await fetch("/api/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal: controller.signal,
       });
+
+      clearTimeout(timeoutId);
+
+      if (!res.ok) {
+        throw new Error(`服务器响应错误: ${res.status}`);
+      }
 
       const data = await res.json();
       if (data.success) {
@@ -84,7 +95,17 @@ export default function LoginPage() {
       }
     } catch (error) {
       console.error("登录失败:", error);
-      alert("登录失败，请重试");
+      if (error instanceof Error) {
+        if (error.name === "AbortError") {
+          alert("请求超时，请检查网络连接后重试");
+        } else if (error.message.includes("Failed to fetch")) {
+          alert("网络连接失败，请检查网络后重试");
+        } else {
+          alert(error.message || "登录失败，请重试");
+        }
+      } else {
+        alert("登录失败，请重试");
+      }
     } finally {
       setLoading(false);
     }
