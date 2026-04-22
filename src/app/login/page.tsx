@@ -81,11 +81,8 @@ export default function LoginPage() {
 
       clearTimeout(timeoutId);
 
-      if (!res.ok) {
-        throw new Error(`服务器响应错误: ${res.status}`);
-      }
-
       const data = await res.json();
+
       if (data.success) {
         localStorage.setItem("user", JSON.stringify(data.user));
         router.push("/");
