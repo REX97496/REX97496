@@ -156,11 +156,11 @@ export default function LoginPage() {
             <CardTitle className="text-center text-lg text-emerald-800 dark:text-emerald-300">选择登录身份</CardTitle>
           </CardHeader>
           <CardContent className="pt-4">
-            {/* 自定义滑动切换按钮 - 高对比度版本 */}
+            {/* 自定义滑动切换按钮 - 绿色滑框覆盖效果 */}
             <div className="relative mb-6">
-              {/* 滑动背景指示器 */}
+              {/* 绿色滑动滑框 - 覆盖在选中项上方 */}
               <div
-                className="absolute top-0 left-0 w-1/3 h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-lg shadow-lg transition-transform duration-300 ease-out"
+                className="absolute top-0 left-0 w-1/3 h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-lg shadow-lg border-2 border-emerald-400 transition-transform duration-300 ease-out z-20"
                 style={{
                   transform:
                     activeTab === "teacher"
@@ -171,18 +171,18 @@ export default function LoginPage() {
                 }}
               />
 
-              {/* 按钮容器 - 深色背景，高对比度 */}
-              <div className="relative flex bg-gray-300 dark:bg-gray-600 rounded-lg p-1">
+              {/* 按钮容器 */}
+              <div className="relative flex bg-gray-200 dark:bg-gray-700 rounded-lg p-1">
                 {tabs.map((tab) => {
                   const Icon = tab.icon;
                   return (
                     <button
                       key={tab.value}
                       onClick={() => setActiveTab(tab.value)}
-                      className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-md transition-all duration-300 relative z-10 ${
+                      className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-md transition-all duration-300 relative z-30 ${
                         activeTab === tab.value
                           ? "text-white font-bold"
-                          : "text-gray-800 dark:text-gray-100 hover:text-gray-900 dark:hover:text-white font-medium"
+                          : "text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white font-medium"
                       }`}
                     >
                       <Icon className="h-4 w-4" />
