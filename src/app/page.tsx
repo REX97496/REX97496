@@ -190,6 +190,11 @@ export default function Home() {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [editPassword, setEditPassword] = useState("");
 
+  // 小组成员管理
+  const [memberDialogOpen, setMemberDialogOpen] = useState(false);
+  const [memberDialogGroup, setMemberDialogGroup] = useState<Group | null>(null);
+  const [allStudents, setAllStudents] = useState<User[]>([]);
+
   // 检查登录状态
   useEffect(() => {
     const userData = localStorage.getItem("user");
@@ -229,22 +234,28 @@ export default function Home() {
         if (groupsData.groups) setGroups(groupsData.groups);
         if (projectsData.projects) setProjects(projectsData.projects);
         if (analysesData.analyses) setAnalyses(analysesData.analyses);
-        if (usersData.users) setAllUsers(usersData.users);
+        if (usersData.users) {
+          setAllUsers(usersData.users);
+          setAllStudents(usersData.users.filter((u: User) => u.role === "student"));
+        }
       } else if (user.role === "teacher") {
-        // 教师：加载所有小组、项目和评分
-        const [groupsRes, projectsRes, analysesRes] = await Promise.all([
+        // 教师：加载所有小组、项目、评分和学生列表
+        const [groupsRes, projectsRes, analysesRes, studentsRes] = await Promise.all([
           fetch(`/api/groups?createdBy=${user.id}`),
           fetch("/api/projects"),
           fetch("/api/analyze"),
+          fetch(`/api/users?teacherId=${user.id}&role=student`),
         ]);
 
         const groupsData = await groupsRes.json();
         const projectsData = await projectsRes.json();
         const analysesData = await analysesRes.json();
+        const studentsData = await studentsRes.json();
 
         if (groupsData.groups) setGroups(groupsData.groups);
         if (projectsData.projects) setProjects(projectsData.projects);
         if (analysesData.analyses) setAnalyses(analysesData.analyses);
+        if (studentsData.users) setAllStudents(studentsData.users);
       } else {
         // 学生：加载自己小组的项目和评分
         const [projectsRes, analysesRes] = await Promise.all([
@@ -562,6 +573,48 @@ export default function Home() {
       fetchData();
     } catch (error) {
       console.error("删除小组失败:", error);
+    }
+  };
+
+  // 添加成员到小组
+  const addMemberToGroup = async (groupId: string, studentId: string) => {
+    if (!user) return;
+    try {
+      const res = await fetch("/api/groups", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: groupId, addMemberId: studentId, operatorId: user.id }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchData();
+      } else {
+        alert(data.error || "添加成员失败");
+      }
+    } catch (error) {
+      console.error("添加成员失败:", error);
+      alert("添加成员失败");
+    }
+  };
+
+  // 从小组移除成员
+  const removeMemberFromGroup = async (groupId: string, studentId: string) => {
+    if (!user) return;
+    try {
+      const res = await fetch("/api/groups", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: groupId, removeMemberId: studentId, operatorId: user.id }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchData();
+      } else {
+        alert(data.error || "移除成员失败");
+      }
+    } catch (error) {
+      console.error("移除成员失败:", error);
+      alert("移除成员失败");
     }
   };
 
@@ -979,7 +1032,7 @@ export default function Home() {
             <TabsContent value="groups" className="animate-fade-in-up">
               <Card className="bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-gray-800">
+                  <CardTitle className="flex items-center gap-2 text-gray-800 dark:text-gray-200">
                     <Users className="h-5 w-5 text-red-500" />
                     小组列表
                   </CardTitle>
@@ -997,10 +1050,49 @@ export default function Home() {
                           key={group.id}
                           className="p-4 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 hover:bg-white dark:hover:bg-gray-600 hover:shadow-md transition-all duration-300"
                         >
-                          <h3 className="font-medium text-gray-800 dark:text-gray-200">{group.name}</h3>
-                          <p className="text-sm text-gray-500 mt-1">
-                            {group.description || "暂无描述"}
-                          </p>
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <h3 className="font-medium text-gray-800 dark:text-gray-200">{group.name}</h3>
+                              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                                {group.description || "暂无描述"}
+                              </p>
+                              <div className="flex items-center gap-2 mt-2">
+                                <UserPlus className="h-4 w-4 text-gray-400" />
+                                <span className="text-sm text-gray-500 dark:text-gray-400">
+                                  {group.members?.length || 0} 名成员
+                                </span>
+                              </div>
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="text-red-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30"
+                              onClick={() => {
+                                setMemberDialogGroup(group);
+                                setMemberDialogOpen(true);
+                              }}
+                            >
+                              <UserPlus className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          {group.members && group.members.length > 0 && (
+                            <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-600">
+                              <p className="text-xs text-gray-400 mb-2">成员列表：</p>
+                              <div className="flex flex-wrap gap-1">
+                                {group.members.map((member) => (
+                                  <Badge
+                                    key={member.id}
+                                    variant="secondary"
+                                    className="text-xs group/badge cursor-pointer pr-1 dark:bg-gray-600 dark:text-gray-200"
+                                    onClick={() => removeMemberFromGroup(group.id, member.id)}
+                                  >
+                                    {member.name}
+                                    <span className="ml-1 opacity-0 group-hover/badge:opacity-100 transition-opacity text-red-400">×</span>
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -1196,38 +1288,51 @@ export default function Home() {
                                 </span>
                               </div>
                             </div>
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="text-red-400 hover:text-red-500 hover:bg-red-50"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 animate-scale-in">
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>确认删除</AlertDialogTitle>
-                                  <AlertDialogDescription>
-                                    确定要删除小组 &quot;{group.name}&quot;
-                                    吗？相关的成员和项目也会被删除。
-                                  </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>取消</AlertDialogCancel>
-                                  <AlertDialogAction
-                                    onClick={() => deleteGroup(group.id)}
-                                    className="bg-red-500 hover:bg-red-600"
+                            <div className="flex items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="text-emerald-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30"
+                                onClick={() => {
+                                  setMemberDialogGroup(group);
+                                  setMemberDialogOpen(true);
+                                }}
+                              >
+                                <UserPlus className="h-4 w-4" />
+                              </Button>
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-red-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30"
                                   >
-                                    删除
-                                  </AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 animate-scale-in">
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>确认删除</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      确定要删除小组 &quot;{group.name}&quot;
+                                      吗？相关的成员和项目也会被删除。
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>取消</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      onClick={() => deleteGroup(group.id)}
+                                      className="bg-red-500 hover:bg-red-600"
+                                    >
+                                      删除
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            </div>
                           </div>
                           {group.members && group.members.length > 0 && (
-                            <div className="mt-3 pt-3 border-t border-emerald-100">
+                            <div className="mt-3 pt-3 border-t border-emerald-100 dark:border-emerald-800/50">
                               <p className="text-xs text-muted-foreground mb-2">
                                 成员列表：
                               </p>
@@ -1236,9 +1341,11 @@ export default function Home() {
                                   <Badge
                                     key={member.id}
                                     variant="secondary"
-                                    className="text-xs"
+                                    className="text-xs group/badge cursor-pointer pr-1"
+                                    onClick={() => removeMemberFromGroup(group.id, member.id)}
                                   >
                                     {member.name}
+                                    <span className="ml-1 opacity-0 group-hover/badge:opacity-100 transition-opacity text-red-400">×</span>
                                   </Badge>
                                 ))}
                               </div>
@@ -2008,6 +2115,106 @@ export default function Home() {
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* 小组成员管理弹窗 */}
+      <Dialog open={memberDialogOpen} onOpenChange={setMemberDialogOpen}>
+        <DialogContent className="glass animate-scale-in max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-xl bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
+              管理小组成员 - {memberDialogGroup?.name}
+            </DialogTitle>
+          </DialogHeader>
+          {memberDialogGroup && (
+            <div className="space-y-4 py-4">
+              {/* 当前成员列表 */}
+              <div>
+                <Label className="text-emerald-700 dark:text-emerald-400 font-medium mb-2 block">
+                  当前成员
+                </Label>
+                {memberDialogGroup.members && memberDialogGroup.members.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {memberDialogGroup.members.map((member) => (
+                      <div
+                        key={member.id}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-700 text-sm"
+                      >
+                        <span className="text-emerald-800 dark:text-emerald-300">{member.name}</span>
+                        {member.phone && (
+                          <span className="text-emerald-500 dark:text-emerald-400 text-xs">({member.phone})</span>
+                        )}
+                        <button
+                          onClick={() => {
+                            removeMemberFromGroup(memberDialogGroup.id, member.id);
+                            setMemberDialogOpen(false);
+                          }}
+                          className="ml-1 text-red-400 hover:text-red-600 transition-colors"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">暂无成员</p>
+                )}
+              </div>
+
+              {/* 添加成员 */}
+              <div>
+                <Label className="text-emerald-700 dark:text-emerald-400 font-medium mb-2 block">
+                  添加成员（未分组的学生）
+                </Label>
+                {allStudents.filter(
+                  (s) => !s.group_id || s.group_id === memberDialogGroup.id
+                ).length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    没有可添加的学生，请先在用户管理中创建学生账户
+                  </p>
+                ) : (
+                  <div className="max-h-48 overflow-y-auto space-y-1.5">
+                    {allStudents
+                      .filter((s) => !s.group_id)
+                      .map((student) => (
+                        <div
+                          key={student.id}
+                          className="flex items-center justify-between p-2 rounded-lg bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
+                        >
+                          <div className="flex items-center gap-2">
+                            <GraduationCap className="h-4 w-4 text-gray-400" />
+                            <span className="text-sm text-gray-800 dark:text-gray-200">{student.name}</span>
+                            {student.phone && (
+                              <span className="text-xs text-gray-400">{student.phone}</span>
+                            )}
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 text-xs border-emerald-300 text-emerald-600 hover:bg-emerald-50 dark:border-emerald-600 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
+                            onClick={() => {
+                              addMemberToGroup(memberDialogGroup.id, student.id);
+                              setMemberDialogOpen(false);
+                            }}
+                          >
+                            <Plus className="h-3 w-3 mr-1" />
+                            添加
+                          </Button>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setMemberDialogOpen(false)}
+            >
+              关闭
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -113,11 +113,11 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// 更新小组
+// 更新小组（支持修改名称/描述、添加/移除成员）
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
-    const { id, name, description } = body;
+    const { id, name, description, addMemberId, removeMemberId, operatorId } = body;
 
     if (!id) {
       return NextResponse.json({ error: "缺少小组ID" }, { status: 400 });
@@ -125,9 +125,102 @@ export async function PUT(request: NextRequest) {
 
     const client = getSupabaseClient();
 
+    // 验证操作者权限（管理员或教师）
+    if (operatorId) {
+      const { data: operator, error: opError } = await client
+        .from("users")
+        .select("id, role")
+        .eq("id", operatorId)
+        .single();
+
+      if (opError || (operator?.role !== "admin" && operator?.role !== "teacher")) {
+        return NextResponse.json({ error: "需要管理员或教师权限" }, { status: 403 });
+      }
+
+      // 教师只能管理自己创建的小组
+      if (operator?.role === "teacher") {
+        const { data: group } = await client
+          .from("groups")
+          .select("created_by")
+          .eq("id", id)
+          .single();
+
+        if (!group || group.created_by !== operatorId) {
+          return NextResponse.json({ error: "只能管理自己创建的小组" }, { status: 403 });
+        }
+      }
+    }
+
+    // 添加成员到小组
+    if (addMemberId) {
+      // 验证该学生是否已注册且是学生角色
+      const { data: student, error: studentError } = await client
+        .from("users")
+        .select("id, role, group_id")
+        .eq("id", addMemberId)
+        .single();
+
+      if (studentError || !student) {
+        return NextResponse.json({ error: "用户不存在" }, { status: 400 });
+      }
+
+      if (student.role !== "student") {
+        return NextResponse.json({ error: "只能添加学生到小组" }, { status: 400 });
+      }
+
+      if (student.group_id) {
+        return NextResponse.json({ error: "该学生已在其他小组中，请先移除" }, { status: 400 });
+      }
+
+      const { error: addError } = await client
+        .from("users")
+        .update({ group_id: id })
+        .eq("id", addMemberId);
+
+      if (addError) {
+        throw new Error(`添加成员失败: ${addError.message}`);
+      }
+
+      return NextResponse.json({ success: true, action: "added" });
+    }
+
+    // 从小组移除成员
+    if (removeMemberId) {
+      // 验证该用户确实是该小组成员
+      const { data: member, error: memberError } = await client
+        .from("users")
+        .select("id, group_id")
+        .eq("id", removeMemberId)
+        .single();
+
+      if (memberError || !member) {
+        return NextResponse.json({ error: "用户不存在" }, { status: 400 });
+      }
+
+      if (member.group_id !== id) {
+        return NextResponse.json({ error: "该用户不在此小组中" }, { status: 400 });
+      }
+
+      const { error: removeError } = await client
+        .from("users")
+        .update({ group_id: null })
+        .eq("id", removeMemberId);
+
+      if (removeError) {
+        throw new Error(`移除成员失败: ${removeError.message}`);
+      }
+
+      return NextResponse.json({ success: true, action: "removed" });
+    }
+
+    // 更新小组基本信息
     const updateData: Record<string, unknown> = {};
     if (name) updateData.name = name;
     if (description !== undefined) updateData.description = description;
+
+    if (Object.keys(updateData).length === 0) {
+      return NextResponse.json({ error: "没有需要更新的内容" }, { status: 400 });
+    }
 
     const { data, error } = await client
       .from("groups")

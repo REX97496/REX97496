@@ -13,23 +13,25 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const role = searchParams.get("role");
     const adminId = searchParams.get("adminId");
+    const teacherId = searchParams.get("teacherId");
+    const operatorId = adminId || teacherId;
 
-    // 验证管理员权限
-    if (!adminId) {
-      return NextResponse.json({ error: "需要管理员权限" }, { status: 403 });
+    // 验证操作者权限
+    if (!operatorId) {
+      return NextResponse.json({ error: "需要管理员或教师权限" }, { status: 403 });
     }
 
     const client = getSupabaseClient();
 
-    // 验证是否是管理员
-    const { data: admin, error: adminError } = await client
+    // 验证是否是管理员或教师
+    const { data: operator, error: operatorError } = await client
       .from("users")
       .select("role")
-      .eq("id", adminId)
+      .eq("id", operatorId)
       .single();
 
-    if (adminError || admin?.role !== "admin") {
-      return NextResponse.json({ error: "需要管理员权限" }, { status: 403 });
+    if (operatorError || (operator?.role !== "admin" && operator?.role !== "teacher")) {
+      return NextResponse.json({ error: "需要管理员或教师权限" }, { status: 403 });
     }
 
     // 先获取用户列表
