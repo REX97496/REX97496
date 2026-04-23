@@ -881,7 +881,7 @@ export default function Home() {
             </div>
 
             {/* 用户信息 */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 flex-nowrap shrink-0">
               <ThemeToggle />
               {/* 路线显示/切换 */}
               {user.role === "admin" ? (
@@ -921,7 +921,7 @@ export default function Home() {
               <button
                 onClick={() => setSettingsOpen(true)}
                 className={
-                  "flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all duration-200 cursor-pointer " +
+                  "flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all duration-200 cursor-pointer whitespace-nowrap " +
                   (user.role === "admin"
                     ? "border-red-200 text-red-700 dark:border-red-500/60 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 bg-red-50/50 dark:bg-red-900/10"
                     : "border-emerald-200 text-emerald-700 dark:border-emerald-500/60 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 bg-emerald-50/50 dark:bg-emerald-900/10")
@@ -938,19 +938,8 @@ export default function Home() {
                 <ChevronRight className="h-3 w-3 opacity-50" />
               </button>
               <button
-                onClick={() => setSettingsOpen(true)}
-                className="relative h-9 w-9 rounded-full p-0 overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 hover:from-emerald-200 hover:to-teal-200 dark:from-emerald-800 dark:to-teal-800 dark:hover:from-emerald-700 dark:hover:to-teal-700 transition-all duration-200 hover:ring-2 hover:ring-emerald-300 dark:hover:ring-emerald-600"
-                title="个人设置"
-              >
-                {getAvatarUrl(user.id, user.avatar_url) ? (
-                  <img src={getAvatarUrl(user.id, user.avatar_url)!} alt={user.name} className="h-full w-full object-cover rounded-full" />
-                ) : (
-                  <User className="h-4 w-4 text-emerald-700 dark:text-emerald-300 mx-auto" />
-                )}
-              </button>
-              <button
                 onClick={handleLogout}
-                className="h-9 px-3 rounded-lg text-xs text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200 flex items-center gap-1"
+                className="h-8 px-3 rounded-lg text-xs text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200 flex items-center gap-1 whitespace-nowrap shrink-0"
                 title="退出登录"
               >
                 <LogOut className="h-3.5 w-3.5" />
