@@ -69,6 +69,7 @@ interface User {
   role: string;
   phone?: string;
   group_id?: string;
+  route?: string;
   groups?: {
     id: string;
     name: string;
@@ -79,6 +80,7 @@ interface Group {
   id: string;
   name: string;
   description: string | null;
+  route?: string;
   members?: User[];
 }
 
@@ -89,6 +91,7 @@ interface Project {
   group_id: string;
   created_by: string;
   status: string;
+  route?: string;
   created_at: string;
   groups?: {
     id: string;
@@ -200,6 +203,9 @@ export default function Home() {
   const [teacherTab, setTeacherTab] = useState("groups");
   const [studentTab, setStudentTab] = useState("projects");
 
+  // 当前路线
+  const [currentRoute, setCurrentRoute] = useState<string>("A");
+
   // 检查登录状态
   useEffect(() => {
     const userData = localStorage.getItem("user");
@@ -221,14 +227,16 @@ export default function Home() {
 
     setLoading(true);
     try {
+      const route = user.role === "admin" ? currentRoute : (user.route || "A");
+
       // 根据角色加载不同的数据
       if (user.role === "admin") {
-        // 管理员：加载所有数据
+        // 管理员：加载当前路线的所有数据
         const [groupsRes, projectsRes, analysesRes, usersRes] = await Promise.all([
-          fetch("/api/groups"),
-          fetch("/api/projects"),
+          fetch(`/api/groups?route=${route}`),
+          fetch(`/api/projects?route=${route}`),
           fetch("/api/analyze"),
-          fetch(`/api/users?adminId=${user.id}`),
+          fetch(`/api/users?adminId=${user.id}&route=${route}`),
         ]);
 
         const groupsData = await groupsRes.json();
@@ -244,10 +252,10 @@ export default function Home() {
           setAllStudents(usersData.users.filter((u: User) => u.role === "student"));
         }
       } else if (user.role === "teacher") {
-        // 教师：加载所有小组、项目、评分和学生列表
+        // 教师：加载自己路线的小组、项目、评分和学生列表
         const [groupsRes, projectsRes, analysesRes, studentsRes] = await Promise.all([
-          fetch(`/api/groups?createdBy=${user.id}`),
-          fetch("/api/projects"),
+          fetch(`/api/groups?createdBy=${user.id}&route=${route}`),
+          fetch(`/api/projects?route=${route}`),
           fetch("/api/analyze"),
           fetch(`/api/users?teacherId=${user.id}&role=student`),
         ]);
@@ -262,9 +270,9 @@ export default function Home() {
         if (analysesData.analyses) setAnalyses(analysesData.analyses);
         if (studentsData.users) setAllStudents(studentsData.users);
       } else {
-        // 学生：加载自己小组的项目和评分
+        // 学生：加载自己路线的项目和评分
         const [projectsRes, analysesRes] = await Promise.all([
-          fetch(`/api/projects?createdBy=${user.id}`),
+          fetch(`/api/projects?createdBy=${user.id}&route=${route}`),
           fetch("/api/analyze"),
         ]);
 
@@ -279,7 +287,14 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, currentRoute]);
+
+  // 从用户数据初始化路线
+  useEffect(() => {
+    if (user?.route) {
+      setCurrentRoute(user.route);
+    }
+  }, [user?.route]);
 
   useEffect(() => {
     fetchData();
@@ -332,6 +347,7 @@ export default function Home() {
           password: newUser.password,
           phone: newUser.phone || null,
           groupId: newUser.groupId || null,
+          route: currentRoute,
         }),
       });
       const data = await res.json();
@@ -399,6 +415,7 @@ export default function Home() {
     if (!newGroup.name || !user) return;
 
     try {
+      const route = user.role === "admin" ? currentRoute : (user.route || "A");
       const res = await fetch("/api/groups", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -406,6 +423,7 @@ export default function Home() {
           name: newGroup.name,
           description: newGroup.description,
           createdBy: user.id,
+          route,
         }),
       });
       const data = await res.json();
@@ -432,6 +450,7 @@ export default function Home() {
     }
 
     try {
+      const route = user.role === "admin" ? currentRoute : (user.route || "A");
       const res = await fetch("/api/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -440,6 +459,7 @@ export default function Home() {
           description: newProject.description,
           groupId,
           createdBy: user.id,
+          route,
         }),
       });
       const data = await res.json();
@@ -709,6 +729,41 @@ export default function Home() {
             {/* 用户信息 */}
             <div className="flex items-center gap-3">
               <ThemeToggle />
+              {/* 路线显示/切换 */}
+              {user.role === "admin" ? (
+                <div className="relative bg-blue-50/60 dark:bg-gray-700/70 rounded-lg p-0.5 flex">
+                  <div
+                    className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(33.333%-1px)] bg-gradient-to-r from-blue-500 to-cyan-500 rounded-md shadow-sm transition-transform duration-300 ease-out z-10"
+                    style={{
+                      transform:
+                        currentRoute === "B"
+                          ? "translateX(calc(100% + 1px))"
+                          : currentRoute === "C"
+                          ? "translateX(calc(200% + 2px))"
+                          : "translateX(0)",
+                    }}
+                  />
+                  <div className="relative flex rounded-md z-20">
+                    {(["A", "B", "C"] as const).map((r) => (
+                      <button
+                        key={r}
+                        onClick={() => setCurrentRoute(r)}
+                        className={`px-2.5 py-1 text-xs transition-all duration-300 ${
+                          currentRoute === r
+                            ? "text-white font-bold"
+                            : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-white font-medium"
+                        }`}
+                      >
+                        {r}线
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <Badge variant="outline" className="border-blue-200 text-blue-700 dark:border-blue-500 dark:text-blue-400">
+                  {user.route || "A"}路线
+                </Badge>
+              )}
               <Badge
                 variant="outline"
                 className={
@@ -968,6 +1023,7 @@ export default function Home() {
                                 <p className="font-medium text-gray-800 dark:text-gray-200">{u.name}</p>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">
                                   {u.role === "teacher" ? "教师" : `学生 - ${u.groups?.name || "未分配小组"}`}
+                                  {u.route && <span className="ml-2 text-blue-500">{u.route}路线</span>}
                                 </p>
                               </div>
                             </div>

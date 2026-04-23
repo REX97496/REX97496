@@ -24,6 +24,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<Role>("teacher");
+  const [activeRoute, setActiveRoute] = useState<"A" | "B" | "C">("A");
   const [adminForm, setAdminForm] = useState({ name: "", password: "" });
   const [teacherForm, setTeacherForm] = useState({ name: "", password: "" });
   const [studentForm, setStudentForm] = useState({
@@ -34,20 +35,20 @@ export default function LoginPage() {
   });
 
   const handleLogin = async () => {
-    let payload: { role: Role; name: string; password: string; phone?: string; groupName?: string } | null = null;
+    let payload: { role: Role; name: string; password: string; phone?: string; groupName?: string; route?: string } | null = null;
 
     if (activeTab === "admin") {
       if (!adminForm.name.trim() || !adminForm.password.trim()) {
         alert("请输入用户名和密码");
         return;
       }
-      payload = { role: "admin", name: adminForm.name.trim(), password: adminForm.password };
+      payload = { role: "admin", name: adminForm.name.trim(), password: adminForm.password, route: activeRoute };
     } else if (activeTab === "teacher") {
       if (!teacherForm.name.trim() || !teacherForm.password.trim()) {
         alert("请输入姓名和密码");
         return;
       }
-      payload = { role: "teacher", name: teacherForm.name.trim(), password: teacherForm.password };
+      payload = { role: "teacher", name: teacherForm.name.trim(), password: teacherForm.password, route: activeRoute };
     } else {
       if (
         !studentForm.name.trim() ||
@@ -64,6 +65,7 @@ export default function LoginPage() {
         password: studentForm.password,
         phone: studentForm.phone.trim(),
         groupName: studentForm.groupName.trim(),
+        route: activeRoute,
       };
     }
 
@@ -187,6 +189,56 @@ export default function LoginPage() {
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* 路线选择 */}
+            <div className="relative mb-4 bg-blue-50/60 dark:bg-gray-700/70 rounded-lg p-1.5">
+              <Label className="block text-xs text-gray-500 dark:text-gray-400 mb-1.5 pl-1">选择路线</Label>
+              {/* 路线滑块 */}
+              <div
+                className="absolute bottom-1.5 left-1.5 w-[calc(33.333%-4px)] bg-gradient-to-r from-blue-500 to-cyan-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
+                style={{
+                  top: "26px",
+                  transform:
+                    activeRoute === "B"
+                      ? "translateX(calc(100% + 2px))"
+                      : activeRoute === "C"
+                      ? "translateX(calc(200% + 4px))"
+                      : "translateX(0)",
+                }}
+              />
+              <div className="relative flex rounded-md z-20">
+                <button
+                  onClick={() => setActiveRoute("A")}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 transition-all duration-300 ${
+                    activeRoute === "A"
+                      ? "text-white font-bold"
+                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
+                  }`}
+                >
+                  <span className="text-sm whitespace-nowrap">A 路线</span>
+                </button>
+                <button
+                  onClick={() => setActiveRoute("B")}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 transition-all duration-300 ${
+                    activeRoute === "B"
+                      ? "text-white font-bold"
+                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
+                  }`}
+                >
+                  <span className="text-sm whitespace-nowrap">B 路线</span>
+                </button>
+                <button
+                  onClick={() => setActiveRoute("C")}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 transition-all duration-300 ${
+                    activeRoute === "C"
+                      ? "text-white font-bold"
+                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
+                  }`}
+                >
+                  <span className="text-sm whitespace-nowrap">C 路线</span>
+                </button>
               </div>
             </div>
 

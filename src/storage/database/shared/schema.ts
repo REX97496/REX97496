@@ -17,6 +17,7 @@ export const users = pgTable(
 		phone: varchar("phone", { length: 20 }), // 学生电话
 		group_id: varchar("group_id", { length: 36 }), // 学生所属小组
 		password_hash: varchar("password_hash", { length: 255 }), // 密码哈希
+		route: varchar("route", { length: 1 }), // 路线: A, B, C
 		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 	},
 	(table) => [
@@ -33,10 +34,12 @@ export const groups = pgTable(
 		name: varchar("name", { length: 255 }).notNull(),
 		description: text("description"),
 		created_by: varchar("created_by", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }), // 创建者（教师）
+		route: varchar("route", { length: 1 }), // 路线: A, B, C
 		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 	},
 	(table) => [
 		index("groups_created_by_idx").on(table.created_by),
+		index("groups_route_idx").on(table.route),
 	]
 );
 
@@ -50,6 +53,7 @@ export const projects = pgTable(
 		group_id: varchar("group_id", { length: 36 }).notNull().references(() => groups.id, { onDelete: "cascade" }),
 		created_by: varchar("created_by", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }), // 创建者（学生）
 		status: varchar("status", { length: 20 }).notNull().default("pending"), // pending, analyzing, completed
+		route: varchar("route", { length: 1 }), // 路线: A, B, C
 		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 		updated_at: timestamp("updated_at", { withTimezone: true }),
 	},

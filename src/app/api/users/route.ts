@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     // 验证是否是管理员或教师
     const { data: operator, error: operatorError } = await client
       .from("users")
-      .select("role")
+      .select("role, route")
       .eq("id", operatorId)
       .single();
 
@@ -34,14 +34,25 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "需要管理员或教师权限" }, { status: 403 });
     }
 
+    // 确定路线过滤：教师只能看自己路线的，管理员看当前选择的路线
+    const routeFilter = searchParams.get("route") || operator.route || "A";
+
     // 先获取用户列表
     let usersQuery = client
       .from("users")
-      .select("id, name, role, phone, group_id, created_at")
+      .select("id, name, role, phone, group_id, route, created_at")
       .order("created_at", { ascending: false });
 
     if (role) {
       usersQuery = usersQuery.eq("role", role);
+    }
+
+    // 教师只能看自己路线的学生
+    if (operator.role === "teacher") {
+      usersQuery = usersQuery.eq("route", operator.route || "A");
+    } else if (routeFilter) {
+      // 管理员按当前选择的路线过滤
+      usersQuery = usersQuery.eq("route", routeFilter);
     }
 
     const { data: users, error: usersError } = await usersQuery;
@@ -87,7 +98,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { adminId, name, role, password, phone, groupId } = body;
+    const { adminId, name, role, password, phone, groupId, route } = body;
 
     // 验证管理员权限
     if (!adminId) {
@@ -99,7 +110,7 @@ export async function POST(request: NextRequest) {
     // 验证是否是管理员
     const { data: admin, error: adminError } = await client
       .from("users")
-      .select("role")
+      .select("role, route")
       .eq("id", adminId)
       .single();
 
@@ -120,15 +131,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "学生必须指定小组" }, { status: 400 });
     }
 
-    // 检查用户名是否已存在
+    // 使用管理员的当前路线
+    const userRoute = route || admin.route || "A";
+
+    // 检查同路线下用户名是否已存在
     const { data: existingUser } = await client
       .from("users")
       .select("id")
       .eq("name", name)
+      .eq("route", userRoute)
       .single();
 
     if (existingUser) {
-      return NextResponse.json({ error: "用户名已存在" }, { status: 400 });
+      return NextResponse.json({ error: "该路线下用户名已存在" }, { status: 400 });
     }
 
     const passwordHash = hashPassword(password);
@@ -141,8 +156,9 @@ export async function POST(request: NextRequest) {
         password_hash: passwordHash,
         phone: phone || null,
         group_id: groupId || null,
+        route: userRoute,
       })
-      .select("id, name, role, phone, group_id, created_at")
+      .select("id, name, role, phone, group_id, route, created_at")
       .single();
 
     if (createError) {

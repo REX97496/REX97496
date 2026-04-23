@@ -22,10 +22,14 @@ const DEFAULT_ADMIN = {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { role, name, password, phone, groupName } = body;
+    const { role, name, password, phone, groupName, route } = body;
 
     if (!role || !name || !password) {
       return NextResponse.json({ error: "缺少必要参数" }, { status: 400 });
+    }
+
+    if (!route) {
+      return NextResponse.json({ error: "请选择路线" }, { status: 400 });
     }
 
     const client = getSupabaseClient();
@@ -47,6 +51,7 @@ export async function POST(request: NextRequest) {
               name: DEFAULT_ADMIN.name,
               role: "admin",
               password_hash: hashPassword(DEFAULT_ADMIN.password),
+              route,
             })
             .select()
             .single();
@@ -80,8 +85,15 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "密码错误" }, { status: 401 });
       }
 
-      // 返回用户信息（不含密码哈希）
+      // 管理员登录时更新当前选择的路线
+      await client
+        .from("users")
+        .update({ route })
+        .eq("id", admin.id);
+
+      // 返回用户信息（不含密码哈希），包含当前路线
       const { password_hash, ...userWithoutPassword } = admin;
+      userWithoutPassword.route = route;
       return NextResponse.json({
         success: true,
         user: userWithoutPassword,
@@ -95,11 +107,12 @@ export async function POST(request: NextRequest) {
         .select("*")
         .eq("name", name)
         .eq("role", "teacher")
+        .eq("route", route)
         .single();
 
       if (searchError) {
         if (searchError.code === "PGRST116") {
-          return NextResponse.json({ error: "教师账户不存在，请联系管理员创建账户" }, { status: 401 });
+          return NextResponse.json({ error: "该路线下未找到教师账户，请确认路线是否正确" }, { status: 401 });
         }
         throw new Error(`查询失败: ${searchError.message}`);
       }
@@ -124,32 +137,34 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // 查找小组
+      // 查找小组（按路线过滤）
       const { data: existingGroup, error: groupSearchError } = await client
         .from("groups")
         .select("id")
         .eq("name", groupName)
+        .eq("route", route)
         .single();
 
       if (groupSearchError) {
         if (groupSearchError.code === "PGRST116") {
-          return NextResponse.json({ error: "小组不存在，请联系教师先创建小组" }, { status: 400 });
+          return NextResponse.json({ error: "该路线下未找到此小组，请确认路线和小组名" }, { status: 400 });
         }
         throw new Error(`查询小组失败: ${groupSearchError.message}`);
       }
 
-      // 查找学生
+      // 查找学生（按路线过滤）
       const { data: student, error: searchError } = await client
         .from("users")
         .select("*")
         .eq("name", name)
         .eq("phone", phone)
         .eq("role", "student")
+        .eq("route", route)
         .single();
 
       if (searchError) {
         if (searchError.code === "PGRST116") {
-          return NextResponse.json({ error: "学生账户不存在，请联系管理员创建账户" }, { status: 401 });
+          return NextResponse.json({ error: "该路线下未找到学生账户，请联系管理员创建" }, { status: 401 });
         }
         throw new Error(`查询失败: ${searchError.message}`);
       }

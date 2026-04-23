@@ -8,6 +8,7 @@ export async function GET(request: NextRequest) {
     const id = searchParams.get("id");
     const groupId = searchParams.get("groupId");
     const createdBy = searchParams.get("createdBy");
+    const route = searchParams.get("route");
 
     const client = getSupabaseClient();
 
@@ -60,6 +61,10 @@ export async function GET(request: NextRequest) {
       query = query.eq("created_by", createdBy);
     }
 
+    if (route) {
+      query = query.eq("route", route);
+    }
+
     const { data, error } = await query;
 
     if (error) {
@@ -79,7 +84,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, description, groupId, createdBy } = body;
+    const { name, description, groupId, createdBy, route } = body;
 
     if (!name || !groupId || !createdBy) {
       return NextResponse.json(
@@ -97,6 +102,7 @@ export async function POST(request: NextRequest) {
         description,
         group_id: groupId,
         created_by: createdBy,
+        route: route || null,
         status: "pending",
       })
       .select()

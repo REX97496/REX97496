@@ -7,6 +7,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const createdBy = searchParams.get("createdBy"); // 教师ID
     const groupId = searchParams.get("id"); // 小组ID
+    const route = searchParams.get("route"); // 路线过滤
 
     const client = getSupabaseClient();
 
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
           `
           *,
           users!groups_created_by_fkey (id, name, role),
-          members:users!users_group_id_fkey (id, name, phone, role)
+          members:users!users_group_id_fkey (id, name, phone, role, route)
         `
         )
         .eq("id", groupId)
@@ -38,13 +39,17 @@ export async function GET(request: NextRequest) {
         `
         *,
         users!groups_created_by_fkey (id, name, role),
-        members:users!users_group_id_fkey (id, name, phone, role)
+        members:users!users_group_id_fkey (id, name, phone, role, route)
       `
       )
       .order("created_at", { ascending: false });
 
     if (createdBy) {
       query = query.eq("created_by", createdBy);
+    }
+
+    if (route) {
+      query = query.eq("route", route);
     }
 
     const { data, error } = await query;
@@ -67,7 +72,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, description, createdBy } = body;
+    const { name, description, createdBy, route } = body;
 
     if (!name || !createdBy) {
       return NextResponse.json(
@@ -78,15 +83,20 @@ export async function POST(request: NextRequest) {
 
     const client = getSupabaseClient();
 
-    // 检查小组名是否已存在
-    const { data: existingGroup, error: checkError } = await client
+    // 检查同路线下小组名是否已存在
+    let checkQuery = client
       .from("groups")
       .select("id")
-      .eq("name", name)
-      .single();
+      .eq("name", name);
+
+    if (route) {
+      checkQuery = checkQuery.eq("route", route);
+    }
+
+    const { data: existingGroup } = await checkQuery.single();
 
     if (existingGroup) {
-      return NextResponse.json({ error: "小组名称已存在" }, { status: 400 });
+      return NextResponse.json({ error: "该路线下小组名称已存在" }, { status: 400 });
     }
 
     const { data, error } = await client
@@ -95,6 +105,7 @@ export async function POST(request: NextRequest) {
         name,
         description,
         created_by: createdBy,
+        route: route || null,
       })
       .select()
       .single();
