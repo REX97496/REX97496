@@ -29,14 +29,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import {
   Upload,
@@ -55,7 +47,6 @@ import {
   Award,
   Zap,
   LogOut,
-  Settings,
   User,
   MessageSquare,
   UserPlus,
@@ -927,80 +918,44 @@ export default function Home() {
                   {user.route || "A"}路线
                 </Badge>
               )}
-              <Badge
-                variant="outline"
+              <button
+                onClick={() => setSettingsOpen(true)}
                 className={
-                  user.role === "admin"
-                    ? "border-red-200 text-red-700 dark:border-red-500 dark:text-red-400"
-                    : "border-emerald-200 text-emerald-700 dark:border-emerald-500 dark:text-emerald-400"
+                  "flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all duration-200 cursor-pointer " +
+                  (user.role === "admin"
+                    ? "border-red-200 text-red-700 dark:border-red-500/60 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 bg-red-50/50 dark:bg-red-900/10"
+                    : "border-emerald-200 text-emerald-700 dark:border-emerald-500/60 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 bg-emerald-50/50 dark:bg-emerald-900/10")
                 }
               >
-                {user.role === "admin" ? (
-                  <>
-                    <Settings className="h-3 w-3 mr-1" />
-                    管理员
-                  </>
-                ) : user.role === "teacher" ? (
-                  <>
-                    <GraduationCap className="h-3 w-3 mr-1" />
-                    教师
-                  </>
+                <div className="h-5 w-5 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center shrink-0">
+                  {getAvatarUrl(user.id, user.avatar_url) ? (
+                    <img src={getAvatarUrl(user.id, user.avatar_url)!} alt={user.name} className="h-full w-full object-cover" />
+                  ) : (
+                    <User className="h-2.5 w-2.5 text-emerald-700 dark:text-emerald-300" />
+                  )}
+                </div>
+                <span className="text-xs font-medium">{user.role === "admin" ? "管理员" : user.role === "teacher" ? "教师" : "学生"}</span>
+                <ChevronRight className="h-3 w-3 opacity-50" />
+              </button>
+              <button
+                onClick={() => setSettingsOpen(true)}
+                className="relative h-9 w-9 rounded-full p-0 overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 hover:from-emerald-200 hover:to-teal-200 dark:from-emerald-800 dark:to-teal-800 dark:hover:from-emerald-700 dark:hover:to-teal-700 transition-all duration-200 hover:ring-2 hover:ring-emerald-300 dark:hover:ring-emerald-600"
+                title="个人设置"
+              >
+                {getAvatarUrl(user.id, user.avatar_url) ? (
+                  <img src={getAvatarUrl(user.id, user.avatar_url)!} alt={user.name} className="h-full w-full object-cover rounded-full" />
                 ) : (
-                  <>
-                    <Users className="h-3 w-3 mr-1" />
-                    学生
-                  </>
+                  <User className="h-4 w-4 text-emerald-700 dark:text-emerald-300 mx-auto" />
                 )}
-              </Badge>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className="relative h-9 w-9 rounded-full p-0 overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 hover:from-emerald-200 hover:to-teal-200 dark:from-emerald-800 dark:to-teal-800 dark:hover:from-emerald-700 dark:hover:to-teal-700"
-                  >
-                    {getAvatarUrl(user.id, user.avatar_url) ? (
-                      <img src={getAvatarUrl(user.id, user.avatar_url)!} alt={user.name} className="h-full w-full object-cover rounded-full" />
-                    ) : (
-                      <User className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
-                    )}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-64 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700" align="end">
-                  <DropdownMenuLabel className="font-normal">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center shrink-0">
-                        {getAvatarUrl(user.id, user.avatar_url) ? (
-                          <img src={getAvatarUrl(user.id, user.avatar_url)!} alt={user.name} className="h-full w-full object-cover" />
-                        ) : (
-                          <User className="h-5 w-5 text-emerald-700 dark:text-emerald-300" />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium leading-none truncate">
-                          {user.name}
-                        </p>
-                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-blue-200 text-blue-600 dark:border-blue-500 dark:text-blue-400">
-                            {user.route || "A"}线
-                          </Badge>
-                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-emerald-200 text-emerald-600 dark:border-emerald-500 dark:text-emerald-400">
-                            {user.role === "admin" ? "管理员" : user.role === "teacher" ? "教师" : "学生"}
-                          </Badge>
-                        </div>
-                      </div>
-                    </div>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => setSettingsOpen(true)}>
-                    <Settings className="mr-2 h-4 w-4" />
-                    <span>个人设置</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleLogout}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>退出登录</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              </button>
+              <button
+                onClick={handleLogout}
+                className="h-9 px-3 rounded-lg text-xs text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200 flex items-center gap-1"
+                title="退出登录"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                退出
+              </button>
             </div>
           </div>
         </div>
@@ -2633,7 +2588,7 @@ export default function Home() {
           </DialogHeader>
           {user && (
             <div className="space-y-6 py-4">
-              {/* 头像 */}
+              {/* 头像 + 用户名 + 身份徽章 */}
               <div className="flex flex-col items-center gap-3">
                 <div className="relative group">
                   <div className="h-20 w-20 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center border-2 border-emerald-200 dark:border-emerald-700">
@@ -2655,29 +2610,65 @@ export default function Home() {
                   </label>
                 </div>
                 {avatarUploading && <p className="text-xs text-emerald-500">上传中...</p>}
-                <p className="text-xs text-gray-400">点击头像更换</p>
+                <div className="text-center">
+                  <p className="text-base font-semibold text-gray-800 dark:text-gray-200">{user.name}</p>
+                  <div className="flex items-center justify-center gap-1.5 mt-1.5">
+                    <Badge variant="outline" className="text-[11px] px-2 py-0.5 border-blue-200 text-blue-600 dark:border-blue-500 dark:text-blue-400">
+                      {user.route || "A"}路线
+                    </Badge>
+                    <Badge
+                      variant="outline"
+                      className={
+                        "text-[11px] px-2 py-0.5 " +
+                        (user.role === "admin"
+                          ? "border-red-200 text-red-600 dark:border-red-500 dark:text-red-400"
+                          : "border-emerald-200 text-emerald-600 dark:border-emerald-500 dark:text-emerald-400")
+                      }
+                    >
+                      {user.role === "admin" ? "管理员" : user.role === "teacher" ? "教师" : "学生"}
+                    </Badge>
+                    {user.role === "student" && user.groups?.name && (
+                      <Badge variant="outline" className="text-[11px] px-2 py-0.5 border-amber-200 text-amber-600 dark:border-amber-500 dark:text-amber-400">
+                        {user.groups.name}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
               </div>
 
               {/* 用户信息 */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/60">
                   <span className="text-sm text-gray-500 dark:text-gray-400">姓名</span>
                   <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{user.name}</span>
                 </div>
-                <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700">
-                  <span className="text-sm text-gray-500 dark:text-gray-400">身份</span>
-                  <Badge variant="outline" className="border-emerald-200 text-emerald-600 dark:border-emerald-500 dark:text-emerald-400">
-                    {user.role === "admin" ? "管理员" : user.role === "teacher" ? "教师" : "学生"}
-                  </Badge>
-                </div>
-                <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700">
+                {user.role === "student" && user.phone && (
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/60">
+                    <span className="text-sm text-gray-500 dark:text-gray-400">电话</span>
+                    <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{user.phone}</span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/60">
                   <span className="text-sm text-gray-500 dark:text-gray-400">路线</span>
                   <Badge variant="outline" className="border-blue-200 text-blue-600 dark:border-blue-500 dark:text-blue-400">
                     {user.route || "A"}路线
                   </Badge>
                 </div>
+                <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/60">
+                  <span className="text-sm text-gray-500 dark:text-gray-400">身份</span>
+                  <Badge
+                    variant="outline"
+                    className={
+                      user.role === "admin"
+                        ? "border-red-200 text-red-600 dark:border-red-500 dark:text-red-400"
+                        : "border-emerald-200 text-emerald-600 dark:border-emerald-500 dark:text-emerald-400"
+                    }
+                  >
+                    {user.role === "admin" ? "管理员" : user.role === "teacher" ? "教师" : "学生"}
+                  </Badge>
+                </div>
                 {user.role === "student" && user.groups?.name && (
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700">
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/60">
                     <span className="text-sm text-gray-500 dark:text-gray-400">小组</span>
                     <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{user.groups.name}</span>
                   </div>
@@ -2706,6 +2697,18 @@ export default function Home() {
                   className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white"
                 >
                   修改密码
+                </Button>
+              </div>
+
+              {/* 退出登录 */}
+              <div className="pt-2 border-t border-gray-200 dark:border-gray-600">
+                <Button
+                  variant="outline"
+                  onClick={() => { setSettingsOpen(false); handleLogout(); }}
+                  className="w-full text-red-600 border-red-200 hover:bg-red-50 dark:text-red-400 dark:border-red-800 dark:hover:bg-red-900/20"
+                >
+                  <LogOut className="mr-2 h-4 w-4" />
+                  退出登录
                 </Button>
               </div>
             </div>
