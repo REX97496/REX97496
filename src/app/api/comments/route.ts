@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseClient } from "@/storage/database/supabase-client";
+import { resolveAvatarUrl } from "@/lib/avatar";
 
 // 获取评论列表
 export async function GET(request: NextRequest) {
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
       .select(
         `
         *,
-        users (id, name, role)
+        users (id, name, role, avatar_url)
       `
       )
       .order("created_at", { ascending: false });
@@ -29,7 +30,19 @@ export async function GET(request: NextRequest) {
       throw new Error(`查询评论失败: ${error.message}`);
     }
 
-    return NextResponse.json({ comments: data });
+    // 解析评论者头像 URL
+    const commentsWithAvatars = await Promise.all(
+      (data || []).map(async (comment: Record<string, unknown>) => {
+        if (comment.users && typeof comment.users === "object" && !Array.isArray(comment.users)) {
+          const userObj = comment.users as Record<string, unknown>;
+          const avatarUrl = await resolveAvatarUrl(userObj.avatar_url as string | null | undefined);
+          return { ...comment, users: { ...userObj, avatar_url: avatarUrl } };
+        }
+        return comment;
+      })
+    );
+
+    return NextResponse.json({ comments: commentsWithAvatars });
   } catch (error) {
     console.error("查询评论失败:", error);
     return NextResponse.json(
@@ -64,13 +77,20 @@ export async function POST(request: NextRequest) {
       .select(
         `
         *,
-        users (id, name, role)
+        users (id, name, role, avatar_url)
       `
       )
       .single();
 
     if (error) {
       throw new Error(`创建评论失败: ${error.message}`);
+    }
+
+    // 解析头像
+    if (data?.users && typeof data.users === "object" && !Array.isArray(data.users)) {
+      const userObj = data.users as Record<string, unknown>;
+      const avatarUrl = await resolveAvatarUrl(userObj.avatar_url as string | null | undefined);
+      data.users = { ...userObj, avatar_url: avatarUrl };
     }
 
     return NextResponse.json({ comment: data });

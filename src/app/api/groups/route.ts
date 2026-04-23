@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseClient } from "@/storage/database/supabase-client";
+import { resolveAvatarUrls } from "@/lib/avatar";
 
 // 获取小组列表
 export async function GET(request: NextRequest) {
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
           `
           *,
           users!groups_created_by_fkey (id, name, role),
-          members:users!users_group_id_fkey (id, name, phone, role, route)
+          members:users!users_group_id_fkey (id, name, phone, role, route, avatar_url)
         `
         )
         .eq("id", groupId)
@@ -27,6 +28,11 @@ export async function GET(request: NextRequest) {
 
       if (error) {
         throw new Error(`查询小组失败: ${error.message}`);
+      }
+
+      // 解析成员头像
+      if (data?.members && Array.isArray(data.members)) {
+        data.members = await resolveAvatarUrls(data.members);
       }
 
       return NextResponse.json({ group: data });
@@ -39,7 +45,7 @@ export async function GET(request: NextRequest) {
         `
         *,
         users!groups_created_by_fkey (id, name, role),
-        members:users!users_group_id_fkey (id, name, phone, role, route)
+        members:users!users_group_id_fkey (id, name, phone, role, route, avatar_url)
       `
       )
       .order("created_at", { ascending: false });
@@ -58,7 +64,20 @@ export async function GET(request: NextRequest) {
       throw new Error(`查询小组列表失败: ${error.message}`);
     }
 
-    return NextResponse.json({ groups: data });
+    // 解析所有小组的成员头像
+    const groupsWithAvatars = await Promise.all(
+      (data || []).map(async (group: Record<string, unknown>) => {
+        if (group.members && Array.isArray(group.members)) {
+          const resolvedMembers = await resolveAvatarUrls(
+            group.members as { avatar_url?: string | null }[]
+          );
+          return { ...group, members: resolvedMembers };
+        }
+        return group;
+      })
+    );
+
+    return NextResponse.json({ groups: groupsWithAvatars });
   } catch (error) {
     console.error("查询小组失败:", error);
     return NextResponse.json(
@@ -266,8 +285,8 @@ export async function DELETE(request: NextRequest) {
 
     const client = getSupabaseClient();
 
-    // 先删除小组成员
-    await client.from("users").delete().eq("group_id", id);
+    // 先将小组成员的 group_id 设为 null
+    await client.from("users").update({ group_id: null }).eq("group_id", id);
 
     // 再删除小组
     const { error } = await client.from("groups").delete().eq("id", id);

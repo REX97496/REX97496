@@ -29,7 +29,9 @@
 │   │   │   ├── documents/  # 文档管理接口
 │   │   │   │   └── upload/ # 文件上传接口
 │   │   │   ├── analyze/    # 分析接口
-│   │   │   └── comments/   # 评论接口
+│   │   │   ├── comments/   # 评论接口
+│   │   │   ├── likes/      # 点赞接口
+│   │   │   └── avatar/     # 头像接口
 │   │   ├── login/          # 登录页面
 │   │   ├── layout.tsx      # 根布局
 │   │   └── page.tsx        # 主页面
@@ -49,6 +51,7 @@
 - 管理员登录（用户名 + 密码）
 - 教师登录（姓名 + 密码）
 - 学生登录（姓名、电话、小组名 + 密码）
+- 路线选择（A/B/C），教师和学生按路线数据隔离
 - 密码使用 SHA-256 加密存储
 - 默认管理员账户：admin / admin123（首次登录自动创建）
 - 会话管理（localStorage）
@@ -83,8 +86,21 @@
 ### 7. 教师评论
 - 对项目成果进行评论
 - 提供反馈建议
+- 显示评论者头像和名称
 
-### 8. 评分排行
+### 8. 点赞功能
+- 跨组点赞（学生和教师均可点赞其他组的作品）
+- 点赞/取消点赞切换
+- 显示点赞人头像和名称
+- 点赞计数
+
+### 9. 用户头像
+- 上传个人头像（JPG/PNG/GIF/WebP，最大5MB）
+- 头像存储到 S3 对象存储
+- 通过 presigned URL 访问头像
+- 设置弹窗中可更改头像
+
+### 10. 评分排行
 - 按总分排序展示
 - 查看详细分析报告
 
@@ -114,6 +130,11 @@
 | /api/comments | GET | 获取评论列表 |
 | /api/comments | POST | 创建评论 |
 | /api/comments | DELETE | 删除评论 |
+| /api/likes | GET | 获取点赞列表 |
+| /api/likes | POST | 点赞/取消点赞 |
+| /api/avatar | POST | 上传头像 |
+| /api/avatar | GET | 获取头像签名URL |
+| /api/avatar/batch | POST | 批量获取头像签名URL |
 
 ## 包管理规范
 
@@ -156,6 +177,8 @@
 - role: 角色 (teacher/student)
 - phone: 电话（学生）
 - group_id: 所属小组（学生）
+- route: 路线 (A/B/C)
+- avatar_url: 头像（S3 key）
 - created_at: 创建时间
 
 ### groups 表
@@ -163,6 +186,7 @@
 - name: 小组名称
 - description: 小组描述
 - created_by: 创建者（教师）
+- route: 路线 (A/B/C)
 - created_at: 创建时间
 
 ### projects 表
@@ -172,6 +196,7 @@
 - group_id: 所属小组
 - created_by: 创建者（学生）
 - status: 状态 (pending/analyzing/completed)
+- route: 路线 (A/B/C)
 - created_at, updated_at: 时间戳
 
 ### documents 表
@@ -203,3 +228,10 @@
 - user_id: 评论者
 - content: 评论内容
 - created_at: 评论时间
+
+### likes 表
+- id: UUID 主键
+- user_id: 点赞者
+- project_id: 关联项目
+- created_at: 点赞时间
+- UNIQUE(user_id, project_id): 同一用户同一项目只能点赞一次

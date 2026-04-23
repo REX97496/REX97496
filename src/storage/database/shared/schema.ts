@@ -18,6 +18,7 @@ export const users = pgTable(
 		group_id: varchar("group_id", { length: 36 }), // 学生所属小组
 		password_hash: varchar("password_hash", { length: 255 }), // 密码哈希
 		route: varchar("route", { length: 1 }), // 路线: A, B, C
+		avatar_url: varchar("avatar_url", { length: 1000 }), // 头像URL
 		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 	},
 	(table) => [
@@ -122,6 +123,21 @@ export const comments = pgTable(
 	]
 );
 
+// 点赞表
+export const likes = pgTable(
+	"likes",
+	{
+		id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+		user_id: varchar("user_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+		project_id: varchar("project_id", { length: 36 }).notNull().references(() => projects.id, { onDelete: "cascade" }),
+		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	},
+	(table) => [
+		index("likes_project_id_idx").on(table.project_id),
+		index("likes_user_id_idx").on(table.user_id),
+	]
+);
+
 // 类型导出
 export type User = typeof users.$inferSelect;
 export type Group = typeof groups.$inferSelect;
@@ -129,3 +145,4 @@ export type Project = typeof projects.$inferSelect;
 export type Document = typeof documents.$inferSelect;
 export type Analysis = typeof analyses.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
+export type Like = typeof likes.$inferSelect;

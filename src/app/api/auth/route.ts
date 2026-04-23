@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseClient } from "@/storage/database/supabase-client";
 import { createHash } from "crypto";
+import { resolveAvatarUrl } from "@/lib/avatar";
 
 // 密码哈希函数（使用 SHA-256）
 function hashPassword(password: string): string {
@@ -17,6 +18,15 @@ const DEFAULT_ADMIN = {
   name: "admin",
   password: "admin123",
 };
+
+// 解析用户头像并返回（去除密码哈希）
+async function resolveUserResponse(user: Record<string, unknown>) {
+  const { password_hash, ...userWithoutPassword } = user;
+  if (userWithoutPassword.avatar_url) {
+    userWithoutPassword.avatar_url = await resolveAvatarUrl(userWithoutPassword.avatar_url as string);
+  }
+  return userWithoutPassword;
+}
 
 // 登录验证
 export async function POST(request: NextRequest) {
@@ -57,10 +67,10 @@ export async function POST(request: NextRequest) {
             .single();
 
           if (!createError && newAdmin) {
-            const { password_hash, ...userWithoutPassword } = newAdmin;
+            const userResponse = await resolveUserResponse(newAdmin);
             return NextResponse.json({
               success: true,
-              user: userWithoutPassword,
+              user: userResponse,
               isFirstLogin: true,
             });
           }
@@ -92,11 +102,11 @@ export async function POST(request: NextRequest) {
         .eq("id", admin.id);
 
       // 返回用户信息（不含密码哈希），包含当前路线
-      const { password_hash, ...userWithoutPassword } = admin;
-      userWithoutPassword.route = route;
+      const userResponse = await resolveUserResponse(admin);
+      userResponse.route = route;
       return NextResponse.json({
         success: true,
-        user: userWithoutPassword,
+        user: userResponse,
       });
     }
 
@@ -121,10 +131,10 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "密码错误" }, { status: 401 });
       }
 
-      const { password_hash, ...userWithoutPassword } = teacher;
+      const userResponse = await resolveUserResponse(teacher);
       return NextResponse.json({
         success: true,
-        user: userWithoutPassword,
+        user: userResponse,
       });
     }
 
@@ -181,10 +191,10 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "密码错误" }, { status: 401 });
       }
 
-      const { password_hash, ...userWithoutPassword } = student;
+      const userResponse = await resolveUserResponse(student);
       return NextResponse.json({
         success: true,
-        user: userWithoutPassword,
+        user: userResponse,
       });
     }
 

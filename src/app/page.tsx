@@ -61,6 +61,10 @@ import {
   UserPlus,
   GraduationCap,
   Shield,
+  Heart,
+  Camera,
+  ChevronRight,
+  ThumbsUp,
 } from "lucide-react";
 
 interface User {
@@ -70,6 +74,7 @@ interface User {
   phone?: string;
   group_id?: string;
   route?: string;
+  avatar_url?: string;
   groups?: {
     id: string;
     name: string;
@@ -139,6 +144,7 @@ interface Comment {
   users?: {
     name: string;
     role: string;
+    avatar_url?: string;
   };
 }
 
@@ -198,6 +204,18 @@ export default function Home() {
   const [memberDialogGroup, setMemberDialogGroup] = useState<Group | null>(null);
   const [allStudents, setAllStudents] = useState<User[]>([]);
 
+  // 设置弹窗
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [avatarUploading, setAvatarUploading] = useState(false);
+
+  // 点赞数据
+  const [likesMap, setLikesMap] = useState<Record<string, { liked: boolean; count: number; users: { id: string; name: string; avatar_url?: string }[] }>>({});
+
+  // 头像 URL 缓存（userId -> resolved URL）
+  const [avatarUrlCache, setAvatarUrlCache] = useState<Record<string, string>>({});
+
   // 标签页选中状态（用于滑块动画）
   const [adminTab, setAdminTab] = useState("users");
   const [teacherTab, setTeacherTab] = useState("groups");
@@ -245,7 +263,11 @@ export default function Home() {
         const usersData = await usersRes.json();
 
         if (groupsData.groups) setGroups(groupsData.groups);
-        if (projectsData.projects) setProjects(projectsData.projects);
+        if (projectsData.projects) {
+          setProjects(projectsData.projects);
+          // 加载项目点赞数据
+          loadLikes(projectsData.projects.map((p: Project) => p.id));
+        }
         if (analysesData.analyses) setAnalyses(analysesData.analyses);
         if (usersData.users) {
           setAllUsers(usersData.users);
@@ -266,7 +288,10 @@ export default function Home() {
         const studentsData = await studentsRes.json();
 
         if (groupsData.groups) setGroups(groupsData.groups);
-        if (projectsData.projects) setProjects(projectsData.projects);
+        if (projectsData.projects) {
+          setProjects(projectsData.projects);
+          loadLikes(projectsData.projects.map((p: Project) => p.id));
+        }
         if (analysesData.analyses) setAnalyses(analysesData.analyses);
         if (studentsData.users) setAllStudents(studentsData.users);
       } else {
@@ -279,7 +304,10 @@ export default function Home() {
         const projectsData = await projectsRes.json();
         const analysesData = await analysesRes.json();
 
-        if (projectsData.projects) setProjects(projectsData.projects);
+        if (projectsData.projects) {
+          setProjects(projectsData.projects);
+          loadLikes(projectsData.projects.map((p: Project) => p.id));
+        }
         if (analysesData.analyses) setAnalyses(analysesData.analyses);
       }
     } catch (error) {
@@ -295,6 +323,25 @@ export default function Home() {
       setCurrentRoute(user.route);
     }
   }, [user?.route]);
+
+  // 解析当前用户的头像
+  useEffect(() => {
+    if (!user?.avatar_url) return;
+    // 如果已经是 http URL，直接使用
+    if (user.avatar_url.includes("://")) {
+      setAvatarUrlCache((prev) => ({ ...prev, [user.id]: user.avatar_url! }));
+      return;
+    }
+    // 否则通过 API 解析
+    fetch(`/api/avatar?key=${encodeURIComponent(user.avatar_url)}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.url) {
+          setAvatarUrlCache((prev) => ({ ...prev, [user.id]: data.url }));
+        }
+      })
+      .catch(() => {});
+  }, [user?.id, user?.avatar_url]);
 
   useEffect(() => {
     fetchData();
@@ -643,6 +690,122 @@ export default function Home() {
     }
   };
 
+  // 加载项目的点赞数据
+  const loadLikes = async (projectIds: string[]) => {
+    if (!user || projectIds.length === 0) return;
+    try {
+      const newLikesMap: Record<string, { liked: boolean; count: number; users: { id: string; name: string; avatar_url?: string }[] }> = {};
+      await Promise.all(
+        projectIds.map(async (pid) => {
+          const res = await fetch(`/api/likes?projectId=${pid}`);
+          const data = await res.json();
+          if (data.likes) {
+            const users = data.likes.map((l: { users: { id: string; name: string; avatar_url?: string } }) => l.users);
+            newLikesMap[pid] = {
+              liked: data.likes.some((l: { user_id: string }) => l.user_id === user.id),
+              count: data.likes.length,
+              users,
+            };
+          }
+        })
+      );
+      setLikesMap((prev) => ({ ...prev, ...newLikesMap }));
+    } catch (error) {
+      console.error("加载点赞数据失败:", error);
+    }
+  };
+
+  // 点赞/取消点赞
+  const toggleLike = async (projectId: string) => {
+    if (!user) return;
+    try {
+      const res = await fetch("/api/likes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: user.id, projectId }),
+      });
+      const data = await res.json();
+      // 重新加载该项目的点赞数据
+      await loadLikes([projectId]);
+    } catch (error) {
+      console.error("点赞操作失败:", error);
+    }
+  };
+
+  // 头像上传
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    setAvatarUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("userId", user.id);
+
+      const res = await fetch("/api/avatar", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+
+      if (data.success && data.avatarUrl) {
+        // 更新头像缓存
+        setAvatarUrlCache((prev) => ({ ...prev, [user.id]: data.avatarUrl }));
+        // 更新本地用户信息（存储 key 用于持久化）
+        const updatedUser = { ...user, avatar_url: data.avatarKey };
+        setUser(updatedUser);
+        localStorage.setItem("user", JSON.stringify(updatedUser));
+      } else {
+        alert(data.error || "头像上传失败");
+      }
+    } catch (error) {
+      console.error("头像上传失败:", error);
+      alert("头像上传失败");
+    } finally {
+      setAvatarUploading(false);
+    }
+  };
+
+  // 修改自己的密码
+  const changePassword = async () => {
+    if (!user) return;
+    if (!newPassword || newPassword.length < 6) {
+      alert("密码至少6位");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      alert("两次输入的密码不一致");
+      return;
+    }
+    try {
+      const res = await fetch("/api/users", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ selfUpdate: true, userId: user.id, password: newPassword }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert("密码修改成功");
+        setNewPassword("");
+        setConfirmPassword("");
+        setSettingsOpen(false);
+      } else {
+        alert(data.error || "密码修改失败");
+      }
+    } catch (error) {
+      console.error("密码修改失败:", error);
+      alert("密码修改失败");
+    }
+  };
+
+  // 获取用户头像 URL（优先从缓存取，否则用原始值）
+  const getAvatarUrl = (userId: string, avatarUrl?: string | null): string | null => {
+    if (avatarUrlCache[userId]) return avatarUrlCache[userId];
+    if (avatarUrl && avatarUrl.includes("://")) return avatarUrl;
+    return null;
+  };
+
   // 格式化文件大小
   const formatFileSize = (bytes: number) => {
     if (bytes < 1024) return bytes + " B";
@@ -793,27 +956,45 @@ export default function Home() {
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
-                    className="relative h-9 w-9 rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 hover:from-emerald-200 hover:to-teal-200 dark:from-emerald-800 dark:to-teal-800 dark:hover:from-emerald-700 dark:hover:to-teal-700"
+                    className="relative h-9 w-9 rounded-full p-0 overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 hover:from-emerald-200 hover:to-teal-200 dark:from-emerald-800 dark:to-teal-800 dark:hover:from-emerald-700 dark:hover:to-teal-700"
                   >
-                    <User className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
+                    {getAvatarUrl(user.id, user.avatar_url) ? (
+                      <img src={getAvatarUrl(user.id, user.avatar_url)!} alt={user.name} className="h-full w-full object-cover rounded-full" />
+                    ) : (
+                      <User className="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
+                    )}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700" align="end">
+                <DropdownMenuContent className="w-64 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700" align="end">
                   <DropdownMenuLabel className="font-normal">
-                    <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none">
-                        {user.name}
-                      </p>
-                      <p className="text-xs leading-none text-gray-500">
-                        {user.role === "admin"
-                          ? "管理员账号"
-                          : user.role === "teacher"
-                          ? "教师账号"
-                          : user.groups?.name || "未加入小组"}
-                      </p>
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center shrink-0">
+                        {getAvatarUrl(user.id, user.avatar_url) ? (
+                          <img src={getAvatarUrl(user.id, user.avatar_url)!} alt={user.name} className="h-full w-full object-cover" />
+                        ) : (
+                          <User className="h-5 w-5 text-emerald-700 dark:text-emerald-300" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium leading-none truncate">
+                          {user.name}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-blue-200 text-blue-600 dark:border-blue-500 dark:text-blue-400">
+                            {user.route || "A"}线
+                          </Badge>
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-emerald-200 text-emerald-600 dark:border-emerald-500 dark:text-emerald-400">
+                            {user.role === "admin" ? "管理员" : user.role === "teacher" ? "教师" : "学生"}
+                          </Badge>
+                        </div>
+                      </div>
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setSettingsOpen(true)}>
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>个人设置</span>
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>退出登录</span>
@@ -1165,17 +1346,23 @@ export default function Home() {
                           {group.members && group.members.length > 0 && (
                             <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-600">
                               <p className="text-xs text-gray-400 mb-2">成员列表：</p>
-                              <div className="flex flex-wrap gap-1">
+                              <div className="flex flex-wrap gap-1.5">
                                 {group.members.map((member) => (
-                                  <Badge
+                                  <div
                                     key={member.id}
-                                    variant="secondary"
-                                    className="text-xs group/badge cursor-pointer pr-1 dark:bg-gray-600 dark:text-gray-200"
+                                    className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-600 text-xs group/badge cursor-pointer hover:bg-red-50 dark:hover:bg-red-900/30 transition-colors"
                                     onClick={() => removeMemberFromGroup(group.id, member.id)}
                                   >
-                                    {member.name}
-                                    <span className="ml-1 opacity-0 group-hover/badge:opacity-100 transition-opacity text-red-400">×</span>
-                                  </Badge>
+                                    <div className="h-4 w-4 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-700 dark:to-teal-700 flex items-center justify-center shrink-0">
+                                      {member.avatar_url ? (
+                                        <img src={member.avatar_url} alt={member.name} className="h-full w-full object-cover" />
+                                      ) : (
+                                        <User className="h-2.5 w-2.5 text-emerald-600 dark:text-emerald-300" />
+                                      )}
+                                    </div>
+                                    <span className="text-gray-700 dark:text-gray-200">{member.name}</span>
+                                    <span className="opacity-0 group-hover/badge:opacity-100 transition-opacity text-red-400 ml-0.5">×</span>
+                                  </div>
                                 ))}
                               </div>
                             </div>
@@ -1514,6 +1701,21 @@ export default function Home() {
                                 创建者: {project.users?.name || "未知"}
                               </p>
                             </div>
+                            {/* 点赞按钮 */}
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleLike(project.id);
+                              }}
+                              className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs transition-all ${
+                                likesMap[project.id]?.liked
+                                  ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400"
+                                  : "bg-gray-50 text-gray-400 hover:bg-red-50 hover:text-red-400 dark:bg-gray-600 dark:text-gray-400 dark:hover:bg-red-900/30 dark:hover:text-red-400"
+                              }`}
+                            >
+                              <Heart className={`h-3.5 w-3.5 ${likesMap[project.id]?.liked ? "fill-current" : ""}`} />
+                              <span>{likesMap[project.id]?.count || 0}</span>
+                            </button>
                           </div>
                         </div>
                       ))}
@@ -1603,10 +1805,17 @@ export default function Home() {
                           {comments.map((comment) => (
                             <div
                               key={comment.id}
-                              className="p-3 rounded-xl bg-white/50 border border-emerald-100/50"
+                              className="p-3 rounded-xl bg-white/50 dark:bg-gray-700/50 border border-emerald-100/50 dark:border-emerald-800/50"
                             >
                               <div className="flex items-center gap-2 mb-2">
-                                <span className="font-medium">
+                                <div className="h-6 w-6 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center shrink-0">
+                                  {comment.users?.avatar_url ? (
+                                    <img src={comment.users.avatar_url} alt={comment.users.name} className="h-full w-full object-cover" />
+                                  ) : (
+                                    <User className="h-3 w-3 text-emerald-700 dark:text-emerald-300" />
+                                  )}
+                                </div>
+                                <span className="font-medium text-sm">
                                   {comment.users?.name}
                                 </span>
                                 <Badge
@@ -1629,6 +1838,37 @@ export default function Home() {
                         </div>
                       )}
                     </div>
+
+                    {/* 点赞区域 */}
+                    {selectedProject && likesMap[selectedProject.id] && (
+                      <div className="mt-4">
+                        <h4 className="font-medium mb-3 flex items-center gap-2 text-red-500">
+                          <Heart className="h-4 w-4 fill-current" />
+                          点赞 ({likesMap[selectedProject.id].count})
+                        </h4>
+                        {likesMap[selectedProject.id].count > 0 ? (
+                          <div className="flex flex-wrap gap-2">
+                            {likesMap[selectedProject.id].users.map((liker) => (
+                              <div
+                                key={liker.id}
+                                className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800/50"
+                              >
+                                <div className="h-5 w-5 rounded-full overflow-hidden bg-gradient-to-br from-red-100 to-pink-100 dark:from-red-800 dark:to-pink-800 flex items-center justify-center shrink-0">
+                                  {liker.avatar_url ? (
+                                    <img src={liker.avatar_url} alt={liker.name} className="h-full w-full object-cover" />
+                                  ) : (
+                                    <User className="h-2.5 w-2.5 text-red-600 dark:text-red-300" />
+                                  )}
+                                </div>
+                                <span className="text-xs text-red-700 dark:text-red-300 font-medium">{liker.name}</span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-gray-400">暂无点赞</p>
+                        )}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               )}
@@ -1869,6 +2109,25 @@ export default function Home() {
                                   </Badge>
                                 </div>
                               </div>
+                              {/* 点赞按钮 */}
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleLike(project.id);
+                                }}
+                                className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs transition-all mr-2 ${
+                                  selectedProject?.id === project.id
+                                    ? likesMap[project.id]?.liked
+                                      ? "bg-white/30 text-red-300"
+                                      : "bg-white/10 text-white/70 hover:text-red-300"
+                                    : likesMap[project.id]?.liked
+                                    ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400"
+                                    : "bg-gray-50 text-gray-400 hover:bg-red-50 hover:text-red-400 dark:bg-gray-600 dark:text-gray-400 dark:hover:bg-red-900/30 dark:hover:text-red-400"
+                                }`}
+                              >
+                                <Heart className={`h-3.5 w-3.5 ${likesMap[project.id]?.liked ? "fill-current" : ""}`} />
+                                <span>{likesMap[project.id]?.count || 0}</span>
+                              </button>
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                   <Button
@@ -2273,6 +2532,13 @@ export default function Home() {
                         key={member.id}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-700 text-sm"
                       >
+                        <div className="h-5 w-5 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-700 dark:to-teal-700 flex items-center justify-center shrink-0">
+                          {member.avatar_url ? (
+                            <img src={member.avatar_url} alt={member.name} className="h-full w-full object-cover" />
+                          ) : (
+                            <User className="h-3 w-3 text-emerald-600 dark:text-emerald-300" />
+                          )}
+                        </div>
                         <span className="text-emerald-800 dark:text-emerald-300">{member.name}</span>
                         {member.phone && (
                           <span className="text-emerald-500 dark:text-emerald-400 text-xs">({member.phone})</span>
@@ -2315,7 +2581,13 @@ export default function Home() {
                           className="flex items-center justify-between p-2 rounded-lg bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors"
                         >
                           <div className="flex items-center gap-2">
-                            <GraduationCap className="h-4 w-4 text-gray-400" />
+                            <div className="h-6 w-6 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-700 dark:to-teal-700 flex items-center justify-center shrink-0">
+                              {student.avatar_url ? (
+                                <img src={student.avatar_url} alt={student.name} className="h-full w-full object-cover" />
+                              ) : (
+                                <GraduationCap className="h-3 w-3 text-emerald-600 dark:text-emerald-300" />
+                              )}
+                            </div>
                             <span className="text-sm text-gray-800 dark:text-gray-200">{student.name}</span>
                             {student.phone && (
                               <span className="text-xs text-gray-400">{student.phone}</span>
@@ -2345,6 +2617,101 @@ export default function Home() {
               variant="outline"
               onClick={() => setMemberDialogOpen(false)}
             >
+              关闭
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 个人设置弹窗 */}
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <DialogContent className="glass animate-scale-in max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-xl bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
+              个人设置
+            </DialogTitle>
+          </DialogHeader>
+          {user && (
+            <div className="space-y-6 py-4">
+              {/* 头像 */}
+              <div className="flex flex-col items-center gap-3">
+                <div className="relative group">
+                  <div className="h-20 w-20 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center border-2 border-emerald-200 dark:border-emerald-700">
+                    {getAvatarUrl(user.id, user.avatar_url) ? (
+                      <img src={getAvatarUrl(user.id, user.avatar_url)!} alt={user.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <User className="h-8 w-8 text-emerald-700 dark:text-emerald-300" />
+                    )}
+                  </div>
+                  <label className="absolute inset-0 flex items-center justify-center bg-black/30 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                    <Camera className="h-5 w-5 text-white" />
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/gif,image/webp"
+                      className="hidden"
+                      onChange={handleAvatarUpload}
+                      disabled={avatarUploading}
+                    />
+                  </label>
+                </div>
+                {avatarUploading && <p className="text-xs text-emerald-500">上传中...</p>}
+                <p className="text-xs text-gray-400">点击头像更换</p>
+              </div>
+
+              {/* 用户信息 */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700">
+                  <span className="text-sm text-gray-500 dark:text-gray-400">姓名</span>
+                  <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{user.name}</span>
+                </div>
+                <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700">
+                  <span className="text-sm text-gray-500 dark:text-gray-400">身份</span>
+                  <Badge variant="outline" className="border-emerald-200 text-emerald-600 dark:border-emerald-500 dark:text-emerald-400">
+                    {user.role === "admin" ? "管理员" : user.role === "teacher" ? "教师" : "学生"}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700">
+                  <span className="text-sm text-gray-500 dark:text-gray-400">路线</span>
+                  <Badge variant="outline" className="border-blue-200 text-blue-600 dark:border-blue-500 dark:text-blue-400">
+                    {user.route || "A"}路线
+                  </Badge>
+                </div>
+                {user.role === "student" && user.groups?.name && (
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700">
+                    <span className="text-sm text-gray-500 dark:text-gray-400">小组</span>
+                    <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{user.groups.name}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* 修改密码 */}
+              <div className="space-y-3 pt-2 border-t border-gray-200 dark:border-gray-600">
+                <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">修改密码</Label>
+                <Input
+                  type="password"
+                  placeholder="输入新密码（至少6位）"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600"
+                />
+                <Input
+                  type="password"
+                  placeholder="确认新密码"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600"
+                />
+                <Button
+                  onClick={changePassword}
+                  className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white"
+                >
+                  修改密码
+                </Button>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSettingsOpen(false)}>
               关闭
             </Button>
           </DialogFooter>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseClient } from "@/storage/database/supabase-client";
 import { createHash } from "crypto";
+import { resolveAvatarUrls } from "@/lib/avatar";
 
 // 密码哈希函数
 function hashPassword(password: string): string {
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest) {
     // 先获取用户列表
     let usersQuery = client
       .from("users")
-      .select("id, name, role, phone, group_id, route, created_at")
+      .select("id, name, role, phone, group_id, route, avatar_url, created_at")
       .order("created_at", { ascending: false });
 
     if (role) {
@@ -78,11 +79,13 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // 合并数据
-    const usersWithGroups = users?.map((u) => ({
-      ...u,
-      groups: u.group_id ? groupsData[u.group_id] || null : null,
-    }));
+    // 合并数据并解析头像
+    const usersWithGroups = await resolveAvatarUrls(
+      users?.map((u) => ({
+        ...u,
+        groups: u.group_id ? groupsData[u.group_id] || null : null,
+      })) || []
+    );
 
     return NextResponse.json({ users: usersWithGroups });
   } catch (error) {
@@ -189,20 +192,43 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// 更新用户（修改密码）
+// 更新用户（修改密码、头像等）
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
-    const { adminId, userId, name, password, phone, groupId } = body;
+    const { adminId, userId, name, password, phone, groupId, selfUpdate, avatarUrl } = body;
 
-    // 验证管理员权限
+    const client = getSupabaseClient();
+
+    // 自我更新（修改自己的密码/头像）
+    if (selfUpdate && userId) {
+      const updateData: Record<string, string | null> = {};
+      if (password) updateData.password_hash = hashPassword(password);
+      if (avatarUrl !== undefined) updateData.avatar_url = avatarUrl || null;
+
+      if (Object.keys(updateData).length === 0) {
+        return NextResponse.json({ error: "没有需要更新的内容" }, { status: 400 });
+      }
+
+      const { data: updatedUser, error: updateError } = await client
+        .from("users")
+        .update(updateData)
+        .eq("id", userId)
+        .select("id, name, role, phone, group_id, route, avatar_url, created_at")
+        .single();
+
+      if (updateError) {
+        throw new Error(`更新失败: ${updateError.message}`);
+      }
+
+      return NextResponse.json({ success: true, user: updatedUser });
+    }
+
+    // 管理员更新
     if (!adminId) {
       return NextResponse.json({ error: "需要管理员权限" }, { status: 403 });
     }
 
-    const client = getSupabaseClient();
-
-    // 验证是否是管理员
     const { data: admin, error: adminError } = await client
       .from("users")
       .select("role")
@@ -233,7 +259,7 @@ export async function PUT(request: NextRequest) {
       .from("users")
       .update(updateData)
       .eq("id", userId)
-      .select("id, name, role, phone, group_id, created_at")
+      .select("id, name, role, phone, group_id, route, avatar_url, created_at")
       .single();
 
     if (updateError) {
