@@ -184,6 +184,7 @@ export default function Home() {
     password: "",
     phone: "",
     groupId: "",
+    route: "A" as "A" | "B" | "C",
   });
   const [createUserDialogOpen, setCreateUserDialogOpen] = useState(false);
   const [editUserDialogOpen, setEditUserDialogOpen] = useState(false);
@@ -385,13 +386,13 @@ export default function Home() {
           password: newUser.password,
           phone: newUser.phone || null,
           groupId: newUser.groupId || null,
-          route: currentRoute,
+          route: newUser.route,
         }),
       });
       const data = await res.json();
       if (data.success) {
         setCreateUserDialogOpen(false);
-        setNewUser({ name: "", role: "student", password: "", phone: "", groupId: "" });
+        setNewUser({ name: "", role: "student", password: "", phone: "", groupId: "", route: "A" });
         fetchData();
       } else {
         alert(data.error || "创建失败");
@@ -1057,6 +1058,26 @@ export default function Home() {
                               <option value="student">学生</option>
                               <option value="teacher">教师</option>
                             </select>
+                          </div>
+                          <div className="space-y-2">
+                            <Label className="text-gray-700 dark:text-gray-300">路线</Label>
+                            <div className="flex gap-2">
+                              {(["A", "B", "C"] as const).map((r) => (
+                                <button
+                                  key={r}
+                                  type="button"
+                                  onClick={() => setNewUser({ ...newUser, route: r })}
+                                  className={
+                                    "flex-1 py-2 rounded-md text-sm font-medium transition-all duration-200 border " +
+                                    (newUser.route === r
+                                      ? "bg-gradient-to-r from-red-500 to-orange-500 text-white border-transparent shadow-sm"
+                                      : "bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:border-red-300")
+                                  }
+                                >
+                                  {r} 路线
+                                </button>
+                              ))}
+                            </div>
                           </div>
                           <div className="space-y-2">
                             <Label className="text-gray-700 dark:text-gray-300">密码</Label>

@@ -42,7 +42,7 @@ export default function LoginPage() {
         alert("请输入用户名和密码");
         return;
       }
-      payload = { role: "admin", name: adminForm.name.trim(), password: adminForm.password, route: activeRoute };
+      payload = { role: "admin", name: adminForm.name.trim(), password: adminForm.password, route: "A" };
     } else if (activeTab === "teacher") {
       if (!teacherForm.name.trim() || !teacherForm.password.trim()) {
         alert("请输入姓名和密码");
@@ -192,7 +192,8 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* 路线选择 */}
+            {/* 路线选择（仅教师和学生需要选择） */}
+            {activeTab !== "admin" && (
             <div className="relative mb-4 bg-blue-50/60 dark:bg-gray-700/70 rounded-lg p-1.5">
               <Label className="block text-xs text-gray-500 dark:text-gray-400 mb-1.5 pl-1">选择路线</Label>
               {/* 路线滑块 */}
@@ -241,6 +242,7 @@ export default function LoginPage() {
                 </button>
               </div>
             </div>
+            )}
 
             {/* 内容区域 */}
             <div className="relative overflow-hidden min-h-[280px]">

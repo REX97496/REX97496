@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "缺少必要参数" }, { status: 400 });
     }
 
-    if (!route) {
+    if (!route && role !== "admin") {
       return NextResponse.json({ error: "请选择路线" }, { status: 400 });
     }
 
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
               name: DEFAULT_ADMIN.name,
               role: "admin",
               password_hash: hashPassword(DEFAULT_ADMIN.password),
-              route,
+              route: "A",
             })
             .select()
             .single();
@@ -95,15 +95,8 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "密码错误" }, { status: 401 });
       }
 
-      // 管理员登录时更新当前选择的路线
-      await client
-        .from("users")
-        .update({ route })
-        .eq("id", admin.id);
-
-      // 返回用户信息（不含密码哈希），包含当前路线
+      // 管理员不绑定路线，保留原有路线（管理员可管理所有路线）
       const userResponse = await resolveUserResponse(admin);
-      userResponse.route = route;
       return NextResponse.json({
         success: true,
         user: userResponse,
