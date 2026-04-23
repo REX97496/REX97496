@@ -129,11 +129,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "无效的角色类型，只能创建教师或学生" }, { status: 400 });
     }
 
-    // 学生必须有小组
-    if (role === "student" && !groupId) {
-      return NextResponse.json({ error: "学生必须指定小组" }, { status: 400 });
-    }
-
     // 使用管理员的当前路线
     const userRoute = route || admin.route || "A";
 

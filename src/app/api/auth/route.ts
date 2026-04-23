@@ -133,26 +133,11 @@ export async function POST(request: NextRequest) {
 
     // 学生登录
     if (role === "student") {
-      if (!phone || !groupName) {
+      if (!phone) {
         return NextResponse.json(
-          { error: "学生登录需要姓名、电话和小组名" },
+          { error: "学生登录需要姓名和电话" },
           { status: 400 }
         );
-      }
-
-      // 查找小组（按路线过滤）
-      const { data: existingGroup, error: groupSearchError } = await client
-        .from("groups")
-        .select("id")
-        .eq("name", groupName)
-        .eq("route", route)
-        .single();
-
-      if (groupSearchError) {
-        if (groupSearchError.code === "PGRST116") {
-          return NextResponse.json({ error: "该路线下未找到此小组，请确认路线和小组名" }, { status: 400 });
-        }
-        throw new Error(`查询小组失败: ${groupSearchError.message}`);
       }
 
       // 查找学生（按路线过滤）
@@ -172,12 +157,36 @@ export async function POST(request: NextRequest) {
         throw new Error(`查询失败: ${searchError.message}`);
       }
 
-      // 验证小组是否匹配
-      if (student.group_id !== existingGroup.id) {
-        return NextResponse.json(
-          { error: "小组名与账户不匹配，请确认小组名是否正确" },
-          { status: 400 }
-        );
+      // 如果提供了小组名，验证是否匹配
+      if (groupName) {
+        const { data: existingGroup, error: groupSearchError } = await client
+          .from("groups")
+          .select("id")
+          .eq("name", groupName)
+          .eq("route", route)
+          .single();
+
+        if (groupSearchError) {
+          if (groupSearchError.code === "PGRST116") {
+            return NextResponse.json({ error: "该路线下未找到此小组，请确认路线和小组名" }, { status: 400 });
+          }
+          throw new Error(`查询小组失败: ${groupSearchError.message}`);
+        }
+
+        if (student.group_id !== existingGroup.id) {
+          return NextResponse.json(
+            { error: "小组名与账户不匹配，请确认小组名是否正确" },
+            { status: 400 }
+          );
+        }
+      } else {
+        // 没有提供小组名，验证学生确实未绑定小组
+        if (student.group_id) {
+          return NextResponse.json(
+            { error: "该账户已绑定小组，请输入小组名登录" },
+            { status: 400 }
+          );
+        }
       }
 
       if (!student.password_hash || !verifyPassword(password, student.password_hash)) {

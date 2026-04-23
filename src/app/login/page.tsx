@@ -53,7 +53,6 @@ export default function LoginPage() {
       if (
         !studentForm.name.trim() ||
         !studentForm.phone.trim() ||
-        !studentForm.groupName.trim() ||
         !studentForm.password.trim()
       ) {
         alert("请填写完整信息");
@@ -64,7 +63,7 @@ export default function LoginPage() {
         name: studentForm.name.trim(),
         password: studentForm.password,
         phone: studentForm.phone.trim(),
-        groupName: studentForm.groupName.trim(),
+        groupName: studentForm.groupName.trim() || undefined,
         route: activeRoute,
       };
     }
@@ -402,11 +401,11 @@ export default function LoginPage() {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="groupName" className="text-gray-700 dark:text-gray-300 font-medium">
-                      小组名称
+                      小组名称 <span className="text-gray-400 font-normal text-xs">(未绑定小组可不填)</span>
                     </Label>
                     <Input
                       id="groupName"
-                      placeholder="请输入您的小组名称"
+                      placeholder="未绑定小组可不填"
                       value={studentForm.groupName}
                       onChange={(e) =>
                         setStudentForm({ ...studentForm, groupName: e.target.value })

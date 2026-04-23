@@ -1105,7 +1105,7 @@ export default function Home() {
                                 />
                               </div>
                               <div className="space-y-2">
-                                <Label className="text-gray-700 dark:text-gray-300">所属小组</Label>
+                                <Label className="text-gray-700 dark:text-gray-300">所属小组 <span className="text-gray-400 text-xs">(可选，可由教师后续绑定)</span></Label>
                                 <select
                                   value={newUser.groupId}
                                   onChange={(e) =>
@@ -1113,7 +1113,7 @@ export default function Home() {
                                   }
                                   className="w-full h-10 px-3 rounded-md border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-red-400 focus:outline-none"
                                 >
-                                  <option value="">请选择小组</option>
+                                  <option value="">不指定小组</option>
                                   {groups.map((g) => (
                                     <option key={g.id} value={g.id}>
                                       {g.name}
