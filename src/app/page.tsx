@@ -164,6 +164,7 @@ export default function Home() {
   const [newGroup, setNewGroup] = useState({
     name: "",
     description: "",
+    route: "A" as "A" | "B" | "C",
   });
   const [createGroupDialogOpen, setCreateGroupDialogOpen] = useState(false);
 
@@ -454,7 +455,7 @@ export default function Home() {
     if (!newGroup.name || !user) return;
 
     try {
-      const route = user.role === "admin" ? currentRoute : (user.route || "A");
+      const route = user.role === "admin" ? newGroup.route : (user.route || "A");
       const res = await fetch("/api/groups", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -468,7 +469,7 @@ export default function Home() {
       const data = await res.json();
       if (data.group) {
         setCreateGroupDialogOpen(false);
-        setNewGroup({ name: "", description: "" });
+        setNewGroup({ name: "", description: "", route: "A" });
         fetchData();
       } else {
         alert(data.error || "创建失败");
@@ -1265,10 +1266,85 @@ export default function Home() {
             <TabsContent value="groups" className="animate-fade-in-up">
               <Card className="bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-gray-800 dark:text-gray-200">
-                    <Users className="h-5 w-5 text-red-500" />
-                    小组列表
-                  </CardTitle>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="flex items-center gap-2 text-gray-800 dark:text-gray-200">
+                      <Users className="h-5 w-5 text-red-500" />
+                      小组列表
+                    </CardTitle>
+                    <Dialog
+                      open={createGroupDialogOpen}
+                      onOpenChange={setCreateGroupDialogOpen}
+                    >
+                      <DialogTrigger asChild>
+                        <Button className="bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 shadow-lg hover:shadow-red-500/25 transition-all duration-300">
+                          <Plus className="h-4 w-4 mr-2" />
+                          创建小组
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="glass animate-scale-in">
+                        <DialogHeader>
+                          <DialogTitle className="text-xl bg-gradient-to-r from-red-500 to-orange-500 bg-clip-text text-transparent">
+                            创建小组
+                          </DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4 py-4">
+                          <div className="space-y-2">
+                            <Label className="text-gray-700 dark:text-gray-300">小组名称</Label>
+                            <Input
+                              value={newGroup.name}
+                              onChange={(e) =>
+                                setNewGroup({ ...newGroup, name: e.target.value })
+                              }
+                              placeholder="请输入小组名称"
+                              className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 focus:border-red-400"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label className="text-gray-700 dark:text-gray-300">小组描述</Label>
+                            <Textarea
+                              value={newGroup.description}
+                              onChange={(e) =>
+                                setNewGroup({
+                                  ...newGroup,
+                                  description: e.target.value,
+                                })
+                              }
+                              placeholder="请输入小组描述（可选）"
+                              className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 focus:border-red-400"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label className="text-gray-700 dark:text-gray-300">所属路线</Label>
+                            <div className="flex gap-2">
+                              {(["A", "B", "C"] as const).map((r) => (
+                                <button
+                                  key={r}
+                                  type="button"
+                                  onClick={() => setNewGroup({ ...newGroup, route: r })}
+                                  className={
+                                    "flex-1 py-2 rounded-md text-sm font-medium transition-all duration-200 border " +
+                                    (newGroup.route === r
+                                      ? "bg-gradient-to-r from-red-500 to-orange-500 text-white border-transparent shadow-sm"
+                                      : "bg-white dark:bg-gray-700 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:border-red-300")
+                                  }
+                                >
+                                  {r} 路线
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                        <DialogFooter>
+                          <Button
+                            onClick={createGroup}
+                            className="bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600"
+                          >
+                            创建
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
                 </CardHeader>
                 <CardContent>
                   {groups.length === 0 ? (
@@ -1285,7 +1361,14 @@ export default function Home() {
                         >
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
-                              <h3 className="font-medium text-gray-800 dark:text-gray-200">{group.name}</h3>
+                              <div className="flex items-center gap-2">
+                                <h3 className="font-medium text-gray-800 dark:text-gray-200">{group.name}</h3>
+                                {group.route && (
+                                  <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-blue-200 text-blue-500 dark:border-blue-500 dark:text-blue-400">
+                                    {group.route}线
+                                  </Badge>
+                                )}
+                              </div>
                               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                                 {group.description || "暂无描述"}
                               </p>
@@ -1296,17 +1379,33 @@ export default function Home() {
                                 </span>
                               </div>
                             </div>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-red-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30"
-                              onClick={() => {
-                                setMemberDialogGroup(group);
-                                setMemberDialogOpen(true);
-                              }}
-                            >
-                              <UserPlus className="h-4 w-4" />
-                            </Button>
+                            <div className="flex items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="text-gray-400 hover:text-emerald-500 hover:bg-emerald-50 dark:hover:bg-emerald-900/30"
+                                onClick={() => {
+                                  setMemberDialogGroup(group);
+                                  setMemberDialogOpen(true);
+                                }}
+                                title="管理成员"
+                              >
+                                <UserPlus className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="text-red-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30"
+                                onClick={() => {
+                                  if (confirm(`确定要删除小组 "${group.name}" 吗？`)) {
+                                    deleteGroup(group.id);
+                                  }
+                                }}
+                                title="删除小组"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
                           </div>
                           {group.members && group.members.length > 0 && (
                             <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-600">
