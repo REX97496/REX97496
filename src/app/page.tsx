@@ -1169,7 +1169,7 @@ export default function Home() {
                                 <p className="font-medium text-gray-800 dark:text-gray-200">{u.name}</p>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">
                                   {u.role === "teacher" ? "教师" : `学生 - ${u.groups?.name || "未分配小组"}`}
-                                  {u.route && <span className="ml-2 text-blue-500">{u.route}路线</span>}
+                                  {u.route && u.role !== "admin" && <span className="ml-2 text-blue-500">{u.route}路线</span>}
                                 </p>
                               </div>
                             </div>
@@ -2623,9 +2623,11 @@ export default function Home() {
                 <div className="text-center">
                   <p className="text-base font-semibold text-gray-800 dark:text-gray-200">{user.name}</p>
                   <div className="flex items-center justify-center gap-1.5 mt-1.5">
-                    <Badge variant="outline" className="text-[11px] px-2 py-0.5 border-blue-200 text-blue-600 dark:border-blue-500 dark:text-blue-400">
-                      {user.route || "A"}路线
-                    </Badge>
+                    {user.role !== "admin" && (
+                      <Badge variant="outline" className="text-[11px] px-2 py-0.5 border-blue-200 text-blue-600 dark:border-blue-500 dark:text-blue-400">
+                        {user.route || "A"}路线
+                      </Badge>
+                    )}
                     <Badge
                       variant="outline"
                       className={
@@ -2658,12 +2660,14 @@ export default function Home() {
                     <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{user.phone}</span>
                   </div>
                 )}
-                <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/60">
-                  <span className="text-sm text-gray-500 dark:text-gray-400">路线</span>
-                  <Badge variant="outline" className="border-blue-200 text-blue-600 dark:border-blue-500 dark:text-blue-400">
-                    {user.route || "A"}路线
-                  </Badge>
-                </div>
+                {user.role !== "admin" && (
+                  <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/60">
+                    <span className="text-sm text-gray-500 dark:text-gray-400">路线</span>
+                    <Badge variant="outline" className="border-blue-200 text-blue-600 dark:border-blue-500 dark:text-blue-400">
+                      {user.route || "A"}路线
+                    </Badge>
+                  </div>
+                )}
                 <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/60">
                   <span className="text-sm text-gray-500 dark:text-gray-400">身份</span>
                   <Badge
