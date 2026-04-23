@@ -1011,7 +1011,7 @@ export default function Home() {
               <Card className="bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700">
                 <CardHeader>
                   <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2 text-gray-800">
+                    <CardTitle className="flex items-center gap-2 text-gray-800 dark:text-gray-100">
                       <UserPlus className="h-5 w-5 text-red-500" />
                       用户管理
                     </CardTitle>
