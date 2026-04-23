@@ -778,13 +778,13 @@ export default function Home() {
             <div className="relative mx-auto max-w-xl bg-red-50/60 dark:bg-gray-700/70 rounded-lg p-1.5">
               {/* 滑块 */}
               <div
-                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.333%-3px)] bg-gradient-to-r from-red-500 to-orange-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
+                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.333%-4px)] bg-gradient-to-r from-red-500 to-orange-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
                 style={{
                   transform:
                     adminTab === "groups"
-                      ? "translateX(calc(100% + 4px))"
+                      ? "translateX(calc(100% + 2px))"
                       : adminTab === "scores"
-                      ? "translateX(calc(200% + 8px))"
+                      ? "translateX(calc(200% + 4px))"
                       : "translateX(0)",
                 }}
               />
@@ -1203,13 +1203,13 @@ export default function Home() {
             <div className="relative mx-auto max-w-xl bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1.5">
               {/* 滑块 */}
               <div
-                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.333%-3px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
+                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.333%-4px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
                 style={{
                   transform:
                     teacherTab === "projects"
-                      ? "translateX(calc(100% + 4px))"
+                      ? "translateX(calc(100% + 2px))"
                       : teacherTab === "scores"
-                      ? "translateX(calc(200% + 8px))"
+                      ? "translateX(calc(200% + 4px))"
                       : "translateX(0)",
                 }}
               />
@@ -1671,11 +1671,11 @@ export default function Home() {
             <div className="relative mx-auto max-w-md bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1.5">
               {/* 滑块 */}
               <div
-                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(50%-3px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
+                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(50%-4px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
                 style={{
                   transform:
                     studentTab === "scores"
-                      ? "translateX(calc(100% + 4px))"
+                      ? "translateX(calc(100% + 2px))"
                       : "translateX(0)",
                 }}
               />

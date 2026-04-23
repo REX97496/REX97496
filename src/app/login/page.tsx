@@ -157,13 +157,13 @@ export default function LoginPage() {
             <div className="relative mb-6 bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1.5">
               {/* 绿色滑动滑框 */}
               <div
-                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.333%-3px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-20"
+                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.333%-4px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-20"
                 style={{
                   transform:
                     activeTab === "teacher"
-                      ? "translateX(calc(100% + 4px))"
+                      ? "translateX(calc(100% + 2px))"
                       : activeTab === "student"
-                      ? "translateX(calc(200% + 8px))"
+                      ? "translateX(calc(200% + 4px))"
                       : "translateX(0)",
                 }}
               />
