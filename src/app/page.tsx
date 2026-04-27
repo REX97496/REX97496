@@ -2731,16 +2731,16 @@ export default function Home() {
                 ))}
               </div>
 
-              <div className="p-4 rounded-xl bg-white/50 border border-emerald-100/50">
-                <Label className="text-emerald-700 font-medium">详细分析</Label>
-                <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">
+              <div className="p-4 rounded-xl bg-white/50 dark:bg-gray-700/50 border border-emerald-100/50 dark:border-emerald-700/30">
+                <Label className="text-emerald-700 dark:text-emerald-400 font-medium">详细分析</Label>
+                <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-gray-800 dark:text-gray-200">
                   {selectedAnalysis.analysis_content}
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-gradient-to-br from-blue-50 to-cyan-50 border border-blue-200/50">
-                <Label className="text-blue-700 font-medium">改进建议</Label>
-                <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">
+              <div className="p-4 rounded-xl bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/30 dark:to-cyan-900/30 border border-blue-200/50 dark:border-blue-700/30">
+                <Label className="text-blue-700 dark:text-blue-400 font-medium">改进建议</Label>
+                <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-gray-800 dark:text-gray-200">
                   {selectedAnalysis.suggestions}
                 </div>
               </div>
