@@ -222,6 +222,7 @@ export default function Home() {
   const [composeContent, setComposeContent] = useState("");
   const [sending, setSending] = useState(false);
   const [messageRecipients, setMessageRecipients] = useState<User[]>([]);
+  const [expandedMessage, setExpandedMessage] = useState<Record<string, unknown> | null>(null);
 
   // 标签页选中状态（用于滑块动画）
   const [adminTab, setAdminTab] = useState("users");
@@ -2796,11 +2797,22 @@ export default function Home() {
                     <div
                       key={msg.id as string}
                       className={
-                        "p-3 rounded-lg border transition-all " +
+                        "p-3 rounded-lg border transition-all cursor-pointer select-none hover:shadow-md " +
                         (msg.is_read
                           ? "bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600"
                           : "bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-700/50")
                       }
+                      onClick={() => setExpandedMessage(msg)}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        if (sender?.id) {
+                          setComposeReceiver(sender.id as string);
+                          const content = (msg.content as string) || "";
+                          setComposeContent("Re: " + content + "\n————————\n");
+                          setMailTab("compose");
+                          loadRecipients();
+                        }
+                      }}
                     >
                       <div className="flex items-start gap-3">
                         <div className="h-8 w-8 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center shrink-0">
@@ -2822,10 +2834,13 @@ export default function Home() {
                               <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
                             )}
                           </div>
-                          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 break-words whitespace-pre-wrap">
+                          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 break-words whitespace-pre-wrap line-clamp-3">
                             {msg.content as string}
                           </p>
-                          <p className="text-xs text-gray-400 mt-1">{formatTime(msg.created_at as string)}</p>
+                          <div className="flex items-center justify-between mt-1">
+                            <p className="text-xs text-gray-400">{formatTime(msg.created_at as string)}</p>
+                            <p className="text-[10px] text-gray-300 dark:text-gray-500">左键查看 · 右键回复</p>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -2881,6 +2896,75 @@ export default function Home() {
               </Button>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* 消息详情弹窗 */}
+      <Dialog open={!!expandedMessage} onOpenChange={(open) => { if (!open) setExpandedMessage(null); }}>
+        <DialogContent className="glass animate-scale-in max-w-lg" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">
+              消息详情
+            </DialogTitle>
+          </DialogHeader>
+          {expandedMessage && (() => {
+            const sender = expandedMessage.sender as Record<string, unknown> | null;
+            return (
+              <div className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center shrink-0">
+                    {sender?.avatar_url ? (
+                      <img src={sender.avatar_url as string} alt={sender.name as string} className="h-full w-full object-cover" />
+                    ) : (
+                      <User className="h-5 w-5 text-emerald-600 dark:text-emerald-300" />
+                    )}
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-gray-800 dark:text-gray-200">
+                        {sender?.name as string || "未知"}
+                      </span>
+                      <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-gray-300 dark:border-gray-500 text-gray-500 dark:text-gray-400">
+                        {sender?.role === "admin" ? "管理员" : sender?.role === "teacher" ? "教师" : "学生"}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-gray-400 mt-0.5">{formatTime(expandedMessage.created_at as string)}</p>
+                  </div>
+                </div>
+                <div className="bg-white/60 dark:bg-gray-700/60 rounded-lg p-4 border border-gray-100 dark:border-gray-600">
+                  <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-words leading-relaxed">
+                    {expandedMessage.content as string}
+                  </p>
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <Button
+                    variant="outline"
+                    className="flex-1 border-amber-300 dark:border-amber-600 text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/20"
+                    onClick={() => {
+                      if (sender?.id) {
+                        setComposeReceiver(sender.id as string);
+                        const content = (expandedMessage.content as string) || "";
+                        setComposeContent("Re: " + content + "\n————————\n");
+                        setExpandedMessage(null);
+                        setMailTab("compose");
+                        loadRecipients();
+                      }
+                    }}
+                  >
+                    <MessageSquare className="h-4 w-4 mr-2" />
+                    回复
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="flex-1 border-gray-300 dark:border-gray-600 text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-700"
+                    onClick={() => setExpandedMessage(null)}
+                  >
+                    关闭
+                  </Button>
+                </div>
+              </div>
+            );
+          })()}
         </DialogContent>
       </Dialog>
 
