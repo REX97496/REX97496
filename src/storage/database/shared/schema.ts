@@ -138,6 +138,23 @@ export const likes = pgTable(
 	]
 );
 
+// 私信表
+export const messages = pgTable(
+	"messages",
+	{
+		id: varchar("id", { length: 36 }).primaryKey().default(sql`gen_random_uuid()`),
+		sender_id: varchar("sender_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+		receiver_id: varchar("receiver_id", { length: 36 }).notNull().references(() => users.id, { onDelete: "cascade" }),
+		content: text("content").notNull(), // 消息内容
+		is_read: boolean("is_read").default(false).notNull(), // 是否已读
+		created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+	},
+	(table) => [
+		index("messages_sender_id_idx").on(table.sender_id),
+		index("messages_receiver_id_idx").on(table.receiver_id),
+	]
+);
+
 // 类型导出
 export type User = typeof users.$inferSelect;
 export type Group = typeof groups.$inferSelect;
@@ -146,3 +163,4 @@ export type Document = typeof documents.$inferSelect;
 export type Analysis = typeof analyses.$inferSelect;
 export type Comment = typeof comments.$inferSelect;
 export type Like = typeof likes.$inferSelect;
+export type Message = typeof messages.$inferSelect;

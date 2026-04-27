@@ -56,6 +56,9 @@ import {
   Camera,
   ChevronRight,
   ThumbsUp,
+  Mail,
+  Send,
+  Inbox,
 } from "lucide-react";
 
 interface User {
@@ -209,6 +212,16 @@ export default function Home() {
   // 头像 URL 缓存（userId -> resolved URL）
   const [avatarUrlCache, setAvatarUrlCache] = useState<Record<string, string>>({});
 
+  // 私信相关状态
+  const [mailOpen, setMailOpen] = useState(false);
+  const [mailTab, setMailTab] = useState<"inbox" | "compose">("inbox");
+  const [messages, setMessages] = useState<Record<string, unknown>[]>([]);
+  const [sentMessages, setSentMessages] = useState<Record<string, unknown>[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [composeReceiver, setComposeReceiver] = useState("");
+  const [composeContent, setComposeContent] = useState("");
+  const [sending, setSending] = useState(false);
+
   // 标签页选中状态（用于滑块动画）
   const [adminTab, setAdminTab] = useState("users");
   const [teacherTab, setTeacherTab] = useState("groups");
@@ -316,6 +329,21 @@ export default function Home() {
       setCurrentRoute(user.route);
     }
   }, [user?.route]);
+
+  // 加载未读私信数量
+  useEffect(() => {
+    if (!user) return;
+    const loadUnread = async () => {
+      try {
+        const res = await fetch(`/api/messages?userId=${user.id}&unread=count`);
+        const data = await res.json();
+        if (typeof data.unreadCount === "number") setUnreadCount(data.unreadCount);
+      } catch {}
+    };
+    loadUnread();
+    const interval = setInterval(loadUnread, 30000); // 30秒轮询
+    return () => clearInterval(interval);
+  }, [user?.id]);
 
   // 解析当前用户的头像
   useEffect(() => {
@@ -708,6 +736,107 @@ export default function Home() {
     }
   };
 
+  // 标记收件箱已读
+  const markInboxRead = async () => {
+    if (!user) return;
+    try {
+      const res = await fetch(`/api/messages?userId=${user.id}&type=inbox&unread=true`);
+      const data = await res.json();
+      if (data.messages && data.messages.length > 0) {
+        const ids = data.messages.map((m: Record<string, unknown>) => m.id as string);
+        await markMessagesRead(ids);
+        // 更新本地消息状态
+        setMessages((prev) => prev.map((m) => ({ ...m, is_read: true })));
+      }
+    } catch (error) {
+      console.error("标记已读失败:", error);
+    }
+  };
+
+  // 加载私信
+  const loadMessages = async () => {
+    if (!user) return;
+    try {
+      // 获取收件箱
+      const inboxRes = await fetch(`/api/messages?userId=${user.id}&type=inbox`);
+      const inboxData = await inboxRes.json();
+      if (inboxData.messages) setMessages(inboxData.messages);
+
+      // 获取已发送
+      const sentRes = await fetch(`/api/messages?userId=${user.id}&type=sent`);
+      const sentData = await sentRes.json();
+      if (sentData.messages) setSentMessages(sentData.messages);
+
+      // 获取未读数量
+      const countRes = await fetch(`/api/messages?userId=${user.id}&unread=count`);
+      const countData = await countRes.json();
+      if (typeof countData.unreadCount === "number") setUnreadCount(countData.unreadCount);
+    } catch (error) {
+      console.error("加载私信失败:", error);
+    }
+  };
+
+  // 标记私信已读
+  const markMessagesRead = async (messageIds: string[]) => {
+    if (!user || messageIds.length === 0) return;
+    try {
+      await fetch("/api/messages", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messageIds, userId: user.id }),
+      });
+      setUnreadCount(0);
+    } catch (error) {
+      console.error("标记已读失败:", error);
+    }
+  };
+
+  // 发送私信
+  const sendMessage = async () => {
+    if (!user || !composeReceiver || !composeContent.trim()) return;
+    setSending(true);
+    try {
+      const res = await fetch("/api/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          senderId: user.id,
+          receiverId: composeReceiver,
+          content: composeContent.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (data.message) {
+        setComposeReceiver("");
+        setComposeContent("");
+        await loadMessages();
+        setMailTab("inbox");
+      } else {
+        alert(data.error || "发送失败");
+      }
+    } catch (error) {
+      console.error("发送私信失败:", error);
+      alert("发送失败");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // 格式化时间
+  const formatTime = (dateStr: string) => {
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffMin = Math.floor(diffMs / 60000);
+    if (diffMin < 1) return "刚刚";
+    if (diffMin < 60) return `${diffMin}分钟前`;
+    const diffHour = Math.floor(diffMin / 60);
+    if (diffHour < 24) return `${diffHour}小时前`;
+    const diffDay = Math.floor(diffHour / 24);
+    if (diffDay < 7) return `${diffDay}天前`;
+    return date.toLocaleDateString();
+  };
+
   // 点赞/取消点赞
   const toggleLike = async (projectId: string) => {
     if (!user) return;
@@ -882,6 +1011,20 @@ export default function Home() {
               </div>
             </div>
 
+            {/* 信封图标 */}
+            <button
+              onClick={() => { setMailOpen(true); loadMessages(); markInboxRead(); }}
+              className="relative h-9 w-9 rounded-full flex items-center justify-center bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/30 dark:to-orange-900/30 hover:from-amber-100 hover:to-orange-100 dark:hover:from-amber-800/40 dark:hover:to-orange-800/40 transition-all duration-200 border border-amber-200 dark:border-amber-700/50"
+              title="私信"
+            >
+              <Mail className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </button>
+
             {/* 用户信息 */}
             <div className="flex items-center gap-3 flex-nowrap shrink-0">
               <ThemeToggle />
@@ -954,7 +1097,20 @@ export default function Home() {
 
       {/* 主内容 */}
       <main className="container mx-auto px-4 py-4 relative z-10">
-        {user.role === "admin" ? (
+        {user.role === "student" && !user.group_id ? (
+          // 未绑定小组的学生 - 仅显示提示
+          <div className="flex flex-col items-center justify-center min-h-[60vh]">
+            <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 p-10 max-w-md w-full text-center">
+              <div className="h-20 w-20 mx-auto mb-6 rounded-full bg-gradient-to-br from-amber-100 to-orange-100 dark:from-amber-900 dark:to-orange-900 flex items-center justify-center">
+                <Users className="h-10 w-10 text-amber-600 dark:text-amber-400" />
+              </div>
+              <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200 mb-3">尚未绑定小组</h2>
+              <p className="text-gray-500 dark:text-gray-400 leading-relaxed">
+                请联系管理员或教师将您绑定到小组，<br />绑定后即可使用全部功能。
+              </p>
+            </div>
+          </div>
+        ) : user.role === "admin" ? (
           // 管理员视图
           <Tabs value={adminTab} onValueChange={setAdminTab} className="space-y-4">
             <div className="relative mx-auto max-w-xl bg-red-50/60 dark:bg-gray-700/70 rounded-lg p-1.5">
@@ -2569,6 +2725,147 @@ export default function Home() {
                   {selectedAnalysis.suggestions}
                 </div>
               </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* 私信弹窗 */}
+      <Dialog open={mailOpen} onOpenChange={setMailOpen}>
+        <DialogContent className="glass animate-scale-in max-w-lg max-h-[80vh]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl bg-gradient-to-r from-amber-500 to-orange-500 bg-clip-text text-transparent">
+              <Mail className="h-5 w-5 text-amber-500" />
+              私信中心
+            </DialogTitle>
+          </DialogHeader>
+
+          {/* 标签切换 */}
+          <div className="flex gap-2 mb-4">
+            <button
+              onClick={() => setMailTab("inbox")}
+              className={
+                "flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 " +
+                (mailTab === "inbox"
+                  ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm"
+                  : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600")
+              }
+            >
+              <Inbox className="h-4 w-4 inline mr-1" />
+              收件箱 {unreadCount > 0 && `(${unreadCount})`}
+            </button>
+            <button
+              onClick={() => setMailTab("compose")}
+              className={
+                "flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 " +
+                (mailTab === "compose"
+                  ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm"
+                  : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600")
+              }
+            >
+              <Send className="h-4 w-4 inline mr-1" />
+              发送消息
+            </button>
+          </div>
+
+          {/* 收件箱 */}
+          {mailTab === "inbox" && (
+            <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-1">
+              {messages.length === 0 ? (
+                <div className="text-center py-8 text-gray-400">
+                  <Inbox className="h-10 w-10 mx-auto mb-2 opacity-30" />
+                  <p>暂无消息</p>
+                </div>
+              ) : (
+                messages.map((msg) => {
+                  const sender = msg.sender as Record<string, unknown> | null;
+                  return (
+                    <div
+                      key={msg.id as string}
+                      className={
+                        "p-3 rounded-lg border transition-all " +
+                        (msg.is_read
+                          ? "bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600"
+                          : "bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-700/50")
+                      }
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="h-8 w-8 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center shrink-0">
+                          {sender?.avatar_url ? (
+                            <img src={sender.avatar_url as string} alt={sender.name as string} className="h-full w-full object-cover" />
+                          ) : (
+                            <User className="h-4 w-4 text-emerald-600 dark:text-emerald-300" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                              {sender?.name as string || "未知"}
+                            </span>
+                            <Badge variant="outline" className="text-[9px] px-1 py-0 border-gray-300 dark:border-gray-500 text-gray-500 dark:text-gray-400">
+                              {sender?.role === "admin" ? "管理员" : sender?.role === "teacher" ? "教师" : "学生"}
+                            </Badge>
+                            {!msg.is_read && (
+                              <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
+                            )}
+                          </div>
+                          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 break-words whitespace-pre-wrap">
+                            {msg.content as string}
+                          </p>
+                          <p className="text-xs text-gray-400 mt-1">{formatTime(msg.created_at as string)}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          )}
+
+          {/* 发送消息 */}
+          {mailTab === "compose" && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-gray-700 dark:text-gray-300">收件人</Label>
+                <select
+                  value={composeReceiver}
+                  onChange={(e) => setComposeReceiver(e.target.value)}
+                  className="w-full h-10 px-3 rounded-md border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-amber-400 focus:outline-none"
+                >
+                  <option value="">请选择收件人</option>
+                  {allUsers
+                    .filter((u) => u.id !== user?.id)
+                    .map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name} ({u.role === "admin" ? "管理员" : u.role === "teacher" ? "教师" : "学生"})
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-gray-700 dark:text-gray-300">消息内容</Label>
+                <Textarea
+                  value={composeContent}
+                  onChange={(e) => setComposeContent(e.target.value)}
+                  placeholder="请输入消息内容..."
+                  rows={4}
+                  maxLength={2000}
+                  className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 focus:border-amber-400 resize-none"
+                />
+                <p className="text-xs text-gray-400 text-right">{composeContent.length}/2000</p>
+              </div>
+              <Button
+                onClick={sendMessage}
+                disabled={!composeReceiver || !composeContent.trim() || sending}
+                className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white"
+              >
+                {sending ? (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4 mr-2" />
+                )}
+                发送
+              </Button>
             </div>
           )}
         </DialogContent>

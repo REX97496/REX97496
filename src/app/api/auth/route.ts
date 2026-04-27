@@ -32,7 +32,7 @@ async function resolveUserResponse(user: Record<string, unknown>) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { role, name, password, phone, groupName, route } = body;
+    const { role, name, password, phone, route } = body;
 
     if (!role || !name || !password) {
       return NextResponse.json({ error: "缺少必要参数" }, { status: 400 });
@@ -155,38 +155,6 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ error: "该路线下未找到学生账户，请联系管理员创建" }, { status: 401 });
         }
         throw new Error(`查询失败: ${searchError.message}`);
-      }
-
-      // 如果提供了小组名，验证是否匹配
-      if (groupName) {
-        const { data: existingGroup, error: groupSearchError } = await client
-          .from("groups")
-          .select("id")
-          .eq("name", groupName)
-          .eq("route", route)
-          .single();
-
-        if (groupSearchError) {
-          if (groupSearchError.code === "PGRST116") {
-            return NextResponse.json({ error: "该路线下未找到此小组，请确认路线和小组名" }, { status: 400 });
-          }
-          throw new Error(`查询小组失败: ${groupSearchError.message}`);
-        }
-
-        if (student.group_id !== existingGroup.id) {
-          return NextResponse.json(
-            { error: "小组名与账户不匹配，请确认小组名是否正确" },
-            { status: 400 }
-          );
-        }
-      } else {
-        // 没有提供小组名，验证学生确实未绑定小组
-        if (student.group_id) {
-          return NextResponse.json(
-            { error: "该账户已绑定小组，请输入小组名登录" },
-            { status: 400 }
-          );
-        }
       }
 
       if (!student.password_hash || !verifyPassword(password, student.password_hash)) {

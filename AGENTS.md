@@ -100,7 +100,15 @@
 - 通过 presigned URL 访问头像
 - 设置弹窗中可更改头像
 
-### 10. 评分排行
+### 10. 私信系统
+- 管理员/教师可向学生发送私信
+- 学生可向管理员/教师发送私信
+- 右上角信封图标显示未读数量
+- 点击信封可查看收件箱或发送消息
+- 打开收件箱自动标记已读
+- 30秒轮询刷新未读数量
+
+### 11. 评分排行
 - 按总分排序展示
 - 查看详细分析报告
 
@@ -135,6 +143,10 @@
 | /api/avatar | POST | 上传头像 |
 | /api/avatar | GET | 获取头像签名URL |
 | /api/avatar/batch | POST | 批量获取头像签名URL |
+| /api/messages | GET | 获取私信列表（收件箱/已发送/未读数量） |
+| /api/messages | POST | 发送私信 |
+| /api/messages | PUT | 标记私信已读 |
+| /api/messages | DELETE | 删除私信 |
 
 ## 包管理规范
 
@@ -235,3 +247,11 @@
 - project_id: 关联项目
 - created_at: 点赞时间
 - UNIQUE(user_id, project_id): 同一用户同一项目只能点赞一次
+
+### messages 表
+- id: UUID 主键
+- sender_id: 发送者
+- receiver_id: 接收者
+- content: 消息内容
+- is_read: 是否已读
+- created_at: 发送时间

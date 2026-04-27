@@ -30,12 +30,11 @@ export default function LoginPage() {
   const [studentForm, setStudentForm] = useState({
     name: "",
     phone: "",
-    groupName: "",
     password: "",
   });
 
   const handleLogin = async () => {
-    let payload: { role: Role; name: string; password: string; phone?: string; groupName?: string; route?: string } | null = null;
+    let payload: { role: Role; name: string; password: string; phone?: string; route?: string } | null = null;
 
     if (activeTab === "admin") {
       if (!adminForm.name.trim() || !adminForm.password.trim()) {
@@ -63,7 +62,6 @@ export default function LoginPage() {
         name: studentForm.name.trim(),
         password: studentForm.password,
         phone: studentForm.phone.trim(),
-        groupName: studentForm.groupName.trim() || undefined,
         route: activeRoute,
       };
     }
@@ -396,20 +394,6 @@ export default function LoginPage() {
                       placeholder="请输入您的电话号码"
                       value={studentForm.phone}
                       onChange={(e) => setStudentForm({ ...studentForm, phone: e.target.value })}
-                      className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-emerald-400 focus:ring-emerald-400"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="groupName" className="text-gray-700 dark:text-gray-300 font-medium">
-                      小组名称 <span className="text-gray-400 font-normal text-xs">(未绑定小组可不填)</span>
-                    </Label>
-                    <Input
-                      id="groupName"
-                      placeholder="未绑定小组可不填"
-                      value={studentForm.groupName}
-                      onChange={(e) =>
-                        setStudentForm({ ...studentForm, groupName: e.target.value })
-                      }
                       className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-emerald-400 focus:ring-emerald-400"
                     />
                   </div>
