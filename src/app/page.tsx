@@ -221,6 +221,7 @@ export default function Home() {
   const [composeReceiver, setComposeReceiver] = useState("");
   const [composeContent, setComposeContent] = useState("");
   const [sending, setSending] = useState(false);
+  const [messageRecipients, setMessageRecipients] = useState<User[]>([]);
 
   // 标签页选中状态（用于滑块动画）
   const [adminTab, setAdminTab] = useState("users");
@@ -773,6 +774,18 @@ export default function Home() {
       if (typeof countData.unreadCount === "number") setUnreadCount(countData.unreadCount);
     } catch (error) {
       console.error("加载私信失败:", error);
+    }
+  };
+
+  // 加载收件人列表
+  const loadRecipients = async () => {
+    if (!user) return;
+    try {
+      const res = await fetch(`/api/messages/recipients?userId=${user.id}`);
+      const data = await res.json();
+      if (data.recipients) setMessageRecipients(data.recipients);
+    } catch (error) {
+      console.error("加载收件人列表失败:", error);
     }
   };
 
@@ -2755,7 +2768,7 @@ export default function Home() {
               收件箱 {unreadCount > 0 && `(${unreadCount})`}
             </button>
             <button
-              onClick={() => setMailTab("compose")}
+              onClick={() => { setMailTab("compose"); loadRecipients(); }}
               className={
                 "flex-1 py-2 rounded-lg text-sm font-medium transition-all duration-200 " +
                 (mailTab === "compose"
@@ -2833,7 +2846,7 @@ export default function Home() {
                   className="w-full h-10 px-3 rounded-md border border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-amber-400 focus:outline-none"
                 >
                   <option value="">请选择收件人</option>
-                  {allUsers
+                  {messageRecipients
                     .filter((u) => u.id !== user?.id)
                     .map((u) => (
                       <option key={u.id} value={u.id}>
