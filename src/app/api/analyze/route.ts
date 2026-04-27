@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { LLMClient, Config, S3Storage } from "coze-coding-dev-sdk";
 import { getSupabaseClient } from "@/storage/database/supabase-client";
+import { extractTextFromDocument } from "@/lib/document-parser";
 
 // 分析维度配置
 const ANALYSIS_DIMENSIONS = [
@@ -137,7 +138,9 @@ export async function POST(request: NextRequest) {
     });
 
     const fileBuffer = await storage.readFile({ fileKey: doc.file_key });
-    const fileContent = fileBuffer.toString("utf-8");
+
+    // 根据文件类型提取文本内容
+    const fileContent = await extractTextFromDocument(fileBuffer, doc.file_type, doc.file_name);
 
     // 进行AI分析
     const analysisResult = await analyzeDocument(fileContent, doc.file_name);

@@ -605,14 +605,19 @@ export default function Home() {
       });
       const data = await res.json();
       if (data.success) {
-        fetchData();
+        await fetchData();
         fetchDocuments(selectedProject.id);
+        // 分析成功后自动打开分析详情
+        if (data.analysis) {
+          setSelectedAnalysis(data.analysis);
+          setDetailDialogOpen(true);
+        }
       } else {
         alert(data.error || "分析失败");
       }
     } catch (error) {
       console.error("分析失败:", error);
-      alert("分析失败");
+      alert("分析失败，请检查文档格式是否正确");
     } finally {
       setAnalyzing(false);
     }
