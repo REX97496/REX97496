@@ -108,6 +108,7 @@ interface Document {
   id: string;
   project_id: string;
   file_name: string;
+  file_key: string;
   file_type: string;
   file_size: number;
   created_at: string;
@@ -632,6 +633,22 @@ export default function Home() {
       }
     } catch (error) {
       console.error("删除文档失败:", error);
+    }
+  };
+
+  // 双击打开文档
+  const openDocument = async (doc: Document) => {
+    try {
+      const res = await fetch(`/api/documents/preview?key=${encodeURIComponent(doc.file_key)}&name=${encodeURIComponent(doc.file_name)}`);
+      const data = await res.json();
+      if (data.url) {
+        window.open(data.url, "_blank");
+      } else {
+        alert(data.error || "无法打开文档");
+      }
+    } catch (error) {
+      console.error("打开文档失败:", error);
+      alert("打开文档失败");
     }
   };
 
@@ -1993,7 +2010,9 @@ export default function Home() {
                           {documents.map((doc) => (
                             <div
                               key={doc.id}
-                              className="flex items-center justify-between p-3 rounded-xl bg-white/50 dark:bg-gray-700/50 border border-emerald-100/50 dark:border-emerald-800/50 hover:bg-white/80 dark:hover:bg-gray-600/80 transition-all"
+                              className="flex items-center justify-between p-3 rounded-xl bg-white/50 dark:bg-gray-700/50 border border-emerald-100/50 dark:border-emerald-800/50 hover:bg-white/80 dark:hover:bg-gray-600/80 transition-all cursor-pointer"
+                              onDoubleClick={() => openDocument(doc)}
+                              title="双击打开文档"
                             >
                               <div className="flex items-center gap-3">
                                 <span className="text-2xl">
@@ -2477,8 +2496,10 @@ export default function Home() {
                               {documents.map((doc, index) => (
                                 <div
                                   key={doc.id}
-                                  className="flex items-center justify-between p-3 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 hover:shadow-md transition-all duration-300 animate-slide-in-right"
+                                  className="flex items-center justify-between p-3 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 hover:shadow-md transition-all duration-300 animate-slide-in-right cursor-pointer"
                                   style={{ animationDelay: `${index * 50}ms` }}
+                                  onDoubleClick={() => openDocument(doc)}
+                                  title="双击打开文档"
                                 >
                                   <div className="flex items-center gap-3 flex-1 min-w-0">
                                     <span className="text-2xl">
