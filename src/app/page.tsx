@@ -2033,9 +2033,12 @@ export default function Home() {
                           </div>
                           <div className="flex items-center justify-end mt-3 pt-2 border-t border-emerald-100/30 dark:border-emerald-800/30">
                             {/* 点赞按钮 */}
-                            <button
+                            <div
+                              role="button"
+                              tabIndex={0}
                               onClick={() => toggleLike(project.id)}
-                              className={`group flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-all duration-300 hover:shadow-md ${
+                              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(project.id); } }}
+                              className={`group flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-all duration-300 hover:shadow-md select-none cursor-pointer ${
                                 likesMap[project.id]?.liked
                                   ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm shadow-red-200/60 dark:shadow-red-900/50"
                                   : "bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
@@ -2047,12 +2050,11 @@ export default function Home() {
                                     ? "fill-current text-red-500 dark:text-red-400"
                                     : "text-gray-400 dark:text-gray-500 group-hover:text-red-400 group-hover:scale-110"
                                 }`}
-                                style={likesMap[project.id]?.liked ? { animation: "heart-pop 0.4s ease-out" } : undefined}
                               />
                               <span className={`transition-colors duration-300 ${likesMap[project.id]?.liked ? "text-red-500 dark:text-red-400" : ""}`}>
                                 {likesMap[project.id]?.count || 0}
                               </span>
-                            </button>
+                            </div>
                           </div>
                         </div>
                       ))}
@@ -2520,9 +2522,12 @@ export default function Home() {
                             </div>
                             <div className="flex items-center justify-between mt-2 pt-2 border-t border-emerald-100/30 dark:border-emerald-800/30">
                               {/* 点赞按钮 */}
-                              <button
+                              <div
+                                role="button"
+                                tabIndex={0}
                                 onClick={() => toggleLike(project.id)}
-                                className={`group flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-all duration-300 hover:shadow-md ${
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(project.id); } }}
+                                className={`group flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-all duration-300 hover:shadow-md select-none cursor-pointer ${
                                   selectedProject?.id === project.id
                                     ? likesMap[project.id]?.liked
                                       ? "bg-white/30 text-red-300 shadow-sm"
@@ -2542,10 +2547,9 @@ export default function Home() {
                                       ? "fill-current text-red-500 dark:text-red-400"
                                       : "text-gray-400 dark:text-gray-500 group-hover:text-red-400 group-hover:scale-110"
                                   }`}
-                                  style={likesMap[project.id]?.liked ? { animation: "heart-pop 0.4s ease-out" } : undefined}
                                 />
                                 <span>{likesMap[project.id]?.count || 0}</span>
-                              </button>
+                              </div>
                               <AlertDialog>
                                 <AlertDialogTrigger asChild>
                                   <Button
@@ -2857,9 +2861,12 @@ export default function Home() {
                             </div>
                             <div className="flex items-center justify-end mt-2 pt-2 border-t border-emerald-100/30 dark:border-emerald-800/30">
                               {/* 点赞按钮 */}
-                              <button
+                              <div
+                                role="button"
+                                tabIndex={0}
                                 onClick={() => toggleLike(project.id)}
-                                className={`group flex items-center gap-1 px-2 py-0.5 rounded-full text-xs transition-all duration-300 hover:shadow-md ${
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(project.id); } }}
+                                className={`group flex items-center gap-1 px-2 py-0.5 rounded-full text-xs transition-all duration-300 hover:shadow-md select-none cursor-pointer ${
                                   browseSelectedProject?.id === project.id
                                     ? likesMap[project.id]?.liked
                                       ? "bg-white/30 text-red-300"
@@ -2873,10 +2880,9 @@ export default function Home() {
                                   className={`h-3 w-3 transition-all duration-300 ${
                                     likesMap[project.id]?.liked ? "fill-current" : "group-hover:scale-110"
                                   }`}
-                                  style={likesMap[project.id]?.liked ? { animation: "heart-pop 0.4s ease-out" } : undefined}
                                 />
                                 <span>{likesMap[project.id]?.count || 0}</span>
-                              </button>
+                              </div>
                             </div>
                           </div>
                         ))}
