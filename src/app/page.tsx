@@ -948,6 +948,10 @@ export default function Home() {
         body: JSON.stringify({ userId: user.id, projectId }),
       });
       const data = await res.json();
+      if (data.error) {
+        console.error("点赞API错误:", data.error);
+        return;
+      }
       // 重新加载该项目的点赞数据
       await loadLikes([projectId]);
     } catch (error) {
@@ -2000,34 +2004,37 @@ export default function Home() {
                       {projects.map((project, index) => (
                         <div
                           key={project.id}
-                          className="p-4 rounded-xl bg-white/50 dark:bg-gray-700/50 border border-emerald-100/50 dark:border-emerald-800/50 hover:bg-white/80 dark:hover:bg-gray-600/80 hover:shadow-md transition-all duration-300 cursor-pointer animate-slide-in-right"
+                          className="relative p-4 rounded-xl bg-white/50 dark:bg-gray-700/50 border border-emerald-100/50 dark:border-emerald-800/50 hover:bg-white/80 dark:hover:bg-gray-600/80 hover:shadow-md transition-all duration-300 animate-slide-in-right"
                           style={{ animationDelay: `${index * 50}ms` }}
-                          onClick={() => selectProject(project)}
                         >
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2">
-                                <h3 className="font-medium">{project.name}</h3>
-                                <Badge
-                                  variant="outline"
-                                  className="text-xs border-emerald-200 text-emerald-700"
-                                >
-                                  {getStatusIcon(project.status)}
-                                </Badge>
+                          <div
+                            className="cursor-pointer"
+                            onClick={() => selectProject(project)}
+                          >
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2">
+                                  <h3 className="font-medium">{project.name}</h3>
+                                  <Badge
+                                    variant="outline"
+                                    className="text-xs border-emerald-200 text-emerald-700"
+                                  >
+                                    {getStatusIcon(project.status)}
+                                  </Badge>
+                                </div>
+                                <p className="text-sm text-muted-foreground mt-1">
+                                  {project.groups?.name || "未知小组"}
+                                </p>
+                                <p className="text-xs text-muted-foreground mt-1">
+                                  创建者: {project.users?.name || "未知"}
+                                </p>
                               </div>
-                              <p className="text-sm text-muted-foreground mt-1">
-                                {project.groups?.name || "未知小组"}
-                              </p>
-                              <p className="text-xs text-muted-foreground mt-1">
-                                创建者: {project.users?.name || "未知"}
-                              </p>
                             </div>
+                          </div>
+                          <div className="flex items-center justify-end mt-3 pt-2 border-t border-emerald-100/30 dark:border-emerald-800/30">
                             {/* 点赞按钮 */}
                             <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleLike(project.id);
-                              }}
+                              onClick={() => toggleLike(project.id)}
                               className={`group flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-all duration-300 hover:shadow-md ${
                                 likesMap[project.id]?.liked
                                   ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm shadow-red-200/60 dark:shadow-red-900/50"
@@ -2480,15 +2487,17 @@ export default function Home() {
                         {projects.map((project, index) => (
                           <div
                             key={project.id}
-                            className={`p-3 rounded-xl cursor-pointer transition-all duration-300 animate-slide-in-right card-shine ${
+                            className={`relative p-3 rounded-xl transition-all duration-300 animate-slide-in-right card-shine ${
                               selectedProject?.id === project.id
                                 ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30"
                                 : "bg-white/50 hover:bg-white/80 border border-emerald-100/50 hover:shadow-md"
                             }`}
                             style={{ animationDelay: `${index * 50}ms` }}
-                            onClick={() => selectProject(project)}
                           >
-                            <div className="flex items-start justify-between">
+                            <div
+                              className="cursor-pointer flex items-start justify-between"
+                              onClick={() => selectProject(project)}
+                            >
                               <div className="flex-1 min-w-0">
                                 <div className="font-medium truncate flex items-center gap-2">
                                   {project.name}
@@ -2508,13 +2517,12 @@ export default function Home() {
                                   </Badge>
                                 </div>
                               </div>
+                            </div>
+                            <div className="flex items-center justify-between mt-2 pt-2 border-t border-emerald-100/30 dark:border-emerald-800/30">
                               {/* 点赞按钮 */}
                               <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  toggleLike(project.id);
-                                }}
-                                className={`group flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-all duration-300 hover:shadow-md mr-2 ${
+                                onClick={() => toggleLike(project.id)}
+                                className={`group flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-all duration-300 hover:shadow-md ${
                                   selectedProject?.id === project.id
                                     ? likesMap[project.id]?.liked
                                       ? "bg-white/30 text-red-300 shadow-sm"
@@ -2829,27 +2837,28 @@ export default function Home() {
                         {browseProjects.map((project, index) => (
                           <div
                             key={project.id}
-                            className={`p-3 rounded-xl cursor-pointer transition-all duration-300 animate-slide-in-right ${
+                            className={`relative p-3 rounded-xl transition-all duration-300 animate-slide-in-right ${
                               browseSelectedProject?.id === project.id
                                 ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30"
                                 : "bg-white/50 hover:bg-white/80 border border-emerald-100/50 hover:shadow-md"
                             }`}
                             style={{ animationDelay: `${index * 50}ms` }}
-                            onClick={() => selectBrowseProject(project)}
                           >
-                            <div className="flex items-start justify-between">
+                            <div
+                              className="cursor-pointer flex items-start justify-between"
+                              onClick={() => selectBrowseProject(project)}
+                            >
                               <div className="flex-1 min-w-0">
                                 <div className="font-medium truncate">{project.name}</div>
                                 <p className="text-xs mt-1 opacity-70">
                                   {project.groups?.name || "未分组"}
                                 </p>
                               </div>
+                            </div>
+                            <div className="flex items-center justify-end mt-2 pt-2 border-t border-emerald-100/30 dark:border-emerald-800/30">
                               {/* 点赞按钮 */}
                               <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  toggleLike(project.id);
-                                }}
+                                onClick={() => toggleLike(project.id)}
                                 className={`group flex items-center gap-1 px-2 py-0.5 rounded-full text-xs transition-all duration-300 hover:shadow-md ${
                                   browseSelectedProject?.id === project.id
                                     ? likesMap[project.id]?.liked
@@ -2871,6 +2880,7 @@ export default function Home() {
                             </div>
                           </div>
                         ))}
+
                       </div>
                     )}
                   </CardContent>
