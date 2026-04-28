@@ -2127,6 +2127,60 @@ export default function Home() {
                         )}
                       </div>
                     )}
+                    {/* AI 评价结果 */}
+                    {selectedProject && (() => {
+                      const projectAnalyses = analyses.filter((a) => a.project_id === selectedProject.id);
+                      if (projectAnalyses.length === 0) return null;
+                      return (
+                        <div className="mt-4 pt-4 border-t border-emerald-100 dark:border-emerald-800/50">
+                          <h4 className="font-medium mb-3 flex items-center gap-2 text-amber-600 dark:text-amber-400">
+                            <Sparkles className="h-4 w-4" />
+                            AI 评价
+                          </h4>
+                          <div className="space-y-3">
+                            {projectAnalyses.map((analysis) => (
+                              <div
+                                key={analysis.id}
+                                className="p-4 rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200/50 dark:border-amber-700/30"
+                              >
+                                <div className="flex items-center justify-between mb-3">
+                                  <div className="flex items-center gap-3">
+                                    <span className="text-3xl font-bold text-amber-600 dark:text-amber-400">
+                                      {parseFloat(analysis.total_score).toFixed(1)}
+                                    </span>
+                                    <span className="text-sm text-amber-700 dark:text-amber-300">总分</span>
+                                  </div>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="border-amber-300 dark:border-amber-600 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/30"
+                                    onClick={() => viewAnalysisDetail(analysis)}
+                                  >
+                                    <Eye className="h-3 w-3 mr-1" />
+                                    查看详情
+                                  </Button>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                  {[
+                                    { label: "科学性", score: analysis.scientific_score },
+                                    { label: "分工合理性", score: analysis.division_score },
+                                    { label: "准确性", score: analysis.accuracy_score },
+                                    { label: "创新性", score: analysis.innovation_score },
+                                  ].map((item) => (
+                                    <div key={item.label} className="flex items-center justify-between text-sm">
+                                      <span className="text-gray-600 dark:text-gray-400">{item.label}</span>
+                                      <span className={`font-medium ${getScoreColor(parseFloat(item.score))}`}>
+                                        {parseFloat(item.score).toFixed(1)}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </CardContent>
                 </Card>
               )}
@@ -2581,6 +2635,61 @@ export default function Home() {
                             </div>
                           </div>
                         )}
+
+                        {/* AI 评价结果 */}
+                        {selectedProject && (() => {
+                          const projectAnalyses = analyses.filter((a) => a.project_id === selectedProject.id);
+                          if (projectAnalyses.length === 0) return null;
+                          return (
+                            <div className="mt-4 pt-4 border-t border-emerald-100 dark:border-emerald-800/50">
+                              <h4 className="font-medium mb-3 flex items-center gap-2 text-amber-600 dark:text-amber-400">
+                                <Sparkles className="h-4 w-4" />
+                                AI 评价
+                              </h4>
+                              <div className="space-y-3">
+                                {projectAnalyses.map((analysis) => (
+                                  <div
+                                    key={analysis.id}
+                                    className="p-4 rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200/50 dark:border-amber-700/30"
+                                  >
+                                    <div className="flex items-center justify-between mb-3">
+                                      <div className="flex items-center gap-3">
+                                        <span className="text-3xl font-bold text-amber-600 dark:text-amber-400">
+                                          {parseFloat(analysis.total_score).toFixed(1)}
+                                        </span>
+                                        <span className="text-sm text-amber-700 dark:text-amber-300">总分</span>
+                                      </div>
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="border-amber-300 dark:border-amber-600 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/30"
+                                        onClick={() => viewAnalysisDetail(analysis)}
+                                      >
+                                        <Eye className="h-3 w-3 mr-1" />
+                                        查看详情
+                                      </Button>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                      {[
+                                        { label: "科学性", score: analysis.scientific_score },
+                                        { label: "分工合理性", score: analysis.division_score },
+                                        { label: "准确性", score: analysis.accuracy_score },
+                                        { label: "创新性", score: analysis.innovation_score },
+                                      ].map((item) => (
+                                        <div key={item.label} className="flex items-center justify-between text-sm">
+                                          <span className="text-gray-600 dark:text-gray-400">{item.label}</span>
+                                          <span className={`font-medium ${getScoreColor(parseFloat(item.score))}`}>
+                                            {parseFloat(item.score).toFixed(1)}
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </CardContent>
                     </>
                   ) : (
