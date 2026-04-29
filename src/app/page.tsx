@@ -2183,10 +2183,20 @@ export default function Home() {
                     {/* 点赞区域 */}
                     {selectedProject && likesMap[selectedProject.id] && (
                       <div className="mt-4">
-                        <h4 className="font-medium mb-3 flex items-center gap-2 text-red-500">
-                          <Heart className="h-4 w-4 fill-current" />
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => toggleLike(selectedProject.id)}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(selectedProject.id); } }}
+                          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-300 cursor-pointer select-none ${
+                            likesMap[selectedProject.id]?.liked
+                              ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm shadow-red-200/60"
+                              : "bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                          }`}
+                        >
+                          <Heart className={`h-4 w-4 transition-all duration-300 ${likesMap[selectedProject.id]?.liked ? "fill-current" : "group-hover:scale-110"}`} />
                           点赞 ({likesMap[selectedProject.id].count})
-                        </h4>
+                        </div>
                         {likesMap[selectedProject.id].count > 0 ? (
                           <div className="flex flex-wrap gap-2">
                             {likesMap[selectedProject.id].users.map((liker) => (
@@ -3069,10 +3079,20 @@ export default function Home() {
                         {/* 点赞 */}
                         {likesMap[browseSelectedProject.id] && (
                           <div className="pt-4 border-t border-emerald-100 dark:border-emerald-800/50">
-                            <h4 className="font-medium mb-3 flex items-center gap-2 text-red-500">
-                              <Heart className="h-4 w-4 fill-current" />
+                            <div
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => toggleLike(browseSelectedProject.id)}
+                              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(browseSelectedProject.id); } }}
+                              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-300 cursor-pointer select-none mb-3 ${
+                                likesMap[browseSelectedProject.id]?.liked
+                                  ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm shadow-red-200/60"
+                                  : "bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                              }`}
+                            >
+                              <Heart className={`h-4 w-4 transition-all duration-300 ${likesMap[browseSelectedProject.id]?.liked ? "fill-current" : "group-hover:scale-110"}`} />
                               点赞 ({likesMap[browseSelectedProject.id].count})
-                            </h4>
+                            </div>
                             {likesMap[browseSelectedProject.id].count > 0 ? (
                               <div className="flex flex-wrap gap-2">
                                 {likesMap[browseSelectedProject.id].users.map((liker) => (
