@@ -86,9 +86,9 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { name, description, groupId, createdBy, route } = body;
 
-    if (!name || !groupId || !createdBy) {
+    if (!groupId || !createdBy) {
       return NextResponse.json(
-        { error: "项目名称、小组ID和创建者不能为空" },
+        { error: "小组ID和创建者不能为空" },
         { status: 400 }
       );
     }
@@ -109,10 +109,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // 如果没有提供项目名称，使用小组名称
+    let projectName = name;
+    if (!projectName) {
+      const { data: groupData } = await client
+        .from("groups")
+        .select("name")
+        .eq("id", groupId)
+        .single();
+      projectName = groupData?.name || "未命名项目";
+    }
+
     const { data, error } = await client
       .from("projects")
       .insert({
-        name,
+        name: projectName,
         description,
         group_id: groupId,
         created_by: createdBy,

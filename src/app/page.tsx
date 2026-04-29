@@ -160,7 +160,6 @@ export default function Home() {
 
   // 新建项目表单
   const [newProject, setNewProject] = useState({
-    name: "",
     description: "",
   });
   const [createProjectDialogOpen, setCreateProjectDialogOpen] = useState(false);
@@ -577,7 +576,7 @@ export default function Home() {
 
   // 创建项目
   const createProject = async () => {
-    if (!newProject.name || !user) return;
+    if (!user) return;
 
     const groupId = user.role === "student" ? user.group_id : null;
     if (!groupId) {
@@ -585,13 +584,16 @@ export default function Home() {
       return;
     }
 
+    // 自动使用小组名称作为项目名称
+    const groupName = user.groups?.name || groups.find(g => g.id === groupId)?.name || "未命名项目";
+
     try {
       const route = user.role === "admin" ? currentRoute : (user.route || "A");
       const res = await fetch("/api/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: newProject.name,
+          name: groupName,
           description: newProject.description,
           groupId,
           createdBy: user.id,
@@ -601,7 +603,7 @@ export default function Home() {
       const data = await res.json();
       if (data.project) {
         setCreateProjectDialogOpen(false);
-        setNewProject({ name: "", description: "" });
+        setNewProject({ description: "" });
         fetchData();
       } else {
         alert(data.error || "创建失败");
@@ -1225,16 +1227,18 @@ export default function Home() {
         ) : user.role === "admin" ? (
           // 管理员视图
           <Tabs value={adminTab} onValueChange={setAdminTab} className="space-y-4">
-            <div className="relative mx-auto max-w-xl bg-red-50/60 dark:bg-gray-700/70 rounded-lg p-1.5">
+            <div className="relative mx-auto max-w-2xl bg-red-50/60 dark:bg-gray-700/70 rounded-lg p-1.5">
               {/* 滑块 */}
               <div
-                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.333%-4px)] bg-gradient-to-r from-red-500 to-orange-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
+                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(25%-4px)] bg-gradient-to-r from-red-500 to-orange-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
                 style={{
                   transform:
                     adminTab === "groups"
                       ? "translateX(calc(100% + 2px))"
-                      : adminTab === "scores"
+                      : adminTab === "projects"
                       ? "translateX(calc(200% + 4px))"
+                      : adminTab === "scores"
+                      ? "translateX(calc(300% + 6px))"
                       : "translateX(0)",
                 }}
               />
@@ -1260,6 +1264,17 @@ export default function Home() {
                 >
                   <Users className="h-4 w-4" />
                   <span className="text-sm whitespace-nowrap">小组管理</span>
+                </button>
+                <button
+                  onClick={() => setAdminTab("projects")}
+                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
+                    adminTab === "projects"
+                      ? "text-white font-bold"
+                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
+                  }`}
+                >
+                  <FolderOpen className="h-4 w-4" />
+                  <span className="text-sm whitespace-nowrap">项目浏览</span>
                 </button>
                 <button
                   onClick={() => setAdminTab("scores")}
@@ -1707,6 +1722,274 @@ export default function Home() {
               </Card>
             </TabsContent>
 
+            {/* 项目浏览 - 管理员视图 */}
+            <TabsContent value="projects" className="animate-fade-in-up">
+              <Card className="bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-gray-800">
+                    <FolderOpen className="h-5 w-5 text-red-500" />
+                    所有项目
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {projects.length === 0 ? (
+                    <div className="text-center py-12 text-gray-500">
+                      <FolderOpen className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                      <p>暂无项目</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {projects.map((project, index) => (
+                        <div
+                          key={project.id}
+                          className="p-4 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 hover:bg-white dark:hover:bg-gray-600 hover:shadow-md transition-all duration-300"
+                        >
+                          <div
+                            className="cursor-pointer"
+                            onClick={() => selectProject(project)}
+                          >
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2">
+                                  <h3 className="font-medium text-gray-800 dark:text-gray-200">{project.groups?.name || "未知小组"}</h3>
+                                  <Badge
+                                    variant="outline"
+                                    className="text-xs border-gray-200 text-gray-600 dark:border-gray-500 dark:text-gray-400"
+                                  >
+                                    {getStatusIcon(project.status)}
+                                  </Badge>
+                                </div>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                  创建者: {project.users?.name || "未知"}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-between mt-3 pt-2 border-t border-gray-100 dark:border-gray-600">
+                            {/* 删除按钮 */}
+                            <div
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => {
+                                if (confirm(`确定删除「${project.groups?.name || "未知小组"}」的项目吗？相关文档和分析数据将一并删除。`)) {
+                                  deleteProject(project.id);
+                                }
+                              }}
+                              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (confirm(`确定删除「${project.groups?.name || "未知小组"}」的项目吗？`)) deleteProject(project.id); } }}
+                              className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-all duration-300 cursor-pointer select-none bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              删除
+                            </div>
+                            {/* 点赞按钮 */}
+                            <div
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => toggleLike(project.id)}
+                              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(project.id); } }}
+                              className={`group flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-all duration-300 hover:shadow-md select-none cursor-pointer ${
+                                likesMap[project.id]?.liked
+                                  ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm"
+                                  : "bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                              }`}
+                            >
+                              <Heart
+                                className={`h-3.5 w-3.5 transition-all duration-300 ${
+                                  likesMap[project.id]?.liked
+                                    ? "fill-current text-red-500 dark:text-red-400"
+                                    : "text-gray-400 dark:text-gray-500 group-hover:text-red-400 group-hover:scale-110"
+                                }`}
+                              />
+                              <span className={`transition-colors duration-300 ${likesMap[project.id]?.liked ? "text-red-500 dark:text-red-400" : ""}`}>
+                                {likesMap[project.id]?.count || 0}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* 项目详情 - 管理员视图 */}
+              {selectedProject && (
+                <Card className="bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700 mt-4">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="flex items-center gap-2 text-gray-800">
+                        <Zap className="h-5 w-5 text-red-500" />
+                        {selectedProject.groups?.name || "未知小组"}
+                      </CardTitle>
+                      <Badge variant="outline" className="border-gray-200 text-gray-600 dark:border-gray-500 dark:text-gray-400">
+                        {getStatusIcon(selectedProject.status)}
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {/* 文档列表 */}
+                    <div>
+                      <h4 className="font-medium mb-3 flex items-center gap-2 text-gray-700 dark:text-gray-300">
+                        <FileText className="h-4 w-4" />
+                        文档列表
+                      </h4>
+                      {documents.length === 0 ? (
+                        <p className="text-sm text-gray-400 text-center py-4 bg-gray-50 dark:bg-gray-700/30 rounded-xl">
+                          暂无文档
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {documents.map((doc) => (
+                            <div
+                              key={doc.id}
+                              className="flex items-center justify-between p-3 rounded-xl bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 hover:bg-white dark:hover:bg-gray-600 transition-all cursor-pointer"
+                              onDoubleClick={() => openDocument(doc)}
+                              title="双击打开文档"
+                            >
+                              <div className="flex items-center gap-3">
+                                <span className="text-2xl">
+                                  {getFileIcon(doc.file_type)}
+                                </span>
+                                <div>
+                                  <p className="font-medium text-gray-800 dark:text-gray-200">{doc.file_name}</p>
+                                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                                    {formatFileSize(doc.file_size)} ·{" "}
+                                    {new Date(doc.created_at).toLocaleDateString()}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* AI 评价 */}
+                    {(() => {
+                      const projectAnalyses = analyses.filter((a) => a.project_id === selectedProject.id);
+                      if (projectAnalyses.length === 0) return null;
+                      return (
+                        <div>
+                          <h4 className="font-medium mb-3 flex items-center gap-2 text-gray-700 dark:text-gray-300">
+                            <Sparkles className="h-4 w-4" />
+                            AI 评价
+                          </h4>
+                          <div className="space-y-3">
+                            {projectAnalyses.map((analysis) => (
+                              <div key={analysis.id} className="p-4 rounded-xl bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600">
+                                <div className="flex items-center justify-between mb-3">
+                                  <div className="flex items-center gap-3">
+                                    <span className="text-3xl font-bold text-gray-800 dark:text-gray-200">
+                                      {parseFloat(analysis.total_score).toFixed(1)}
+                                    </span>
+                                    <span className="text-sm text-gray-500 dark:text-gray-400">总分</span>
+                                  </div>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-500 dark:text-gray-400 dark:hover:bg-gray-700"
+                                    onClick={() => viewAnalysisDetail(analysis)}
+                                  >
+                                    <Eye className="h-3 w-3 mr-1" />
+                                    查看详情
+                                  </Button>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                  {[
+                                    { label: "科学性", score: analysis.scientific_score },
+                                    { label: "分工合理性", score: analysis.division_score },
+                                    { label: "准确性", score: analysis.accuracy_score },
+                                    { label: "创新性", score: analysis.innovation_score },
+                                  ].map((item) => (
+                                    <div key={item.label} className="flex justify-between p-2 rounded-lg bg-white dark:bg-gray-600/50">
+                                      <span className="text-gray-600 dark:text-gray-400">{item.label}</span>
+                                      <span className="font-medium text-gray-800 dark:text-gray-200">{parseFloat(item.score).toFixed(1)}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {/* 评论 */}
+                    <div>
+                      <h4 className="font-medium mb-3 flex items-center gap-2 text-gray-700 dark:text-gray-300">
+                        <MessageSquare className="h-4 w-4" />
+                        评论
+                      </h4>
+                      <div className="space-y-2 mb-3">
+                        {comments.map((comment) => (
+                          <div key={comment.id} className="p-3 rounded-xl bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600">
+                            <div className="flex items-center gap-2 mb-2">
+                              <div className="h-6 w-6 rounded-full overflow-hidden bg-gradient-to-br from-red-100 to-orange-100 dark:from-red-800 dark:to-orange-800 flex items-center justify-center shrink-0">
+                                {comment.users?.avatar_url ? (
+                                  <img src={comment.users.avatar_url} alt={comment.users.name} className="h-full w-full object-cover" />
+                                ) : (
+                                  <User className="h-3 w-3 text-red-600 dark:text-red-300" />
+                                )}
+                              </div>
+                              <span className="font-medium text-sm text-gray-800 dark:text-gray-200">
+                                {comment.users?.name || "未知"}
+                              </span>
+                              <Badge variant="secondary" className="text-xs">
+                                {comment.users?.role === "teacher" ? "教师" : comment.users?.role === "admin" ? "管理员" : "学生"}
+                              </Badge>
+                              <span className="text-xs text-gray-500 dark:text-gray-400">
+                                {new Date(comment.created_at).toLocaleString()}
+                              </span>
+                            </div>
+                            <p className="text-sm text-gray-600 dark:text-gray-400 pl-8">{comment.content}</p>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex gap-2">
+                        <Input
+                          placeholder="输入评论..."
+                          value={commentContent}
+                          onChange={(e) => setCommentContent(e.target.value)}
+                          className="border-gray-200 focus:border-red-400 dark:border-gray-600"
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && commentContent.trim()) {
+                              addComment();
+                            }
+                          }}
+                        />
+                        <Button
+                          className="bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 shrink-0"
+                          onClick={addComment}
+                          disabled={!commentContent.trim()}
+                        >
+                          <MessageSquare className="h-4 w-4 mr-2" />
+                          提交评价
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* 点赞 */}
+                    <div>
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => toggleLike(selectedProject.id)}
+                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(selectedProject.id); } }}
+                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm transition-all duration-300 cursor-pointer select-none ${
+                          likesMap[selectedProject.id]?.liked
+                            ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm"
+                            : "bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400 hover:bg-red-50 hover:text-red-400"
+                        }`}
+                      >
+                        <Heart className={`h-4 w-4 ${likesMap[selectedProject.id]?.liked ? "fill-current" : ""}`} />
+                        点赞 ({likesMap[selectedProject.id]?.count || 0})
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+
             {/* 评分排行（管理员） */}
             <TabsContent value="scores" className="animate-fade-in-up">
               <Card className="bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700">
@@ -1751,9 +2034,6 @@ export default function Home() {
                                 </div>
                                 <div>
                                   <p className="font-medium text-gray-800 dark:text-gray-200">
-                                    {analysis.projects?.name || "-"}
-                                  </p>
-                                  <p className="text-sm text-gray-500 dark:text-gray-400">
                                     {analysis.projects?.groups?.name || "-"}
                                   </p>
                                 </div>
@@ -2021,7 +2301,7 @@ export default function Home() {
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
                                 <div className="flex items-center gap-2">
-                                  <h3 className="font-medium">{project.name}</h3>
+                                  <h3 className="font-medium">{project.groups?.name || "未知小组"}</h3>
                                   <Badge
                                     variant="outline"
                                     className="text-xs border-emerald-200 text-emerald-700"
@@ -2029,9 +2309,6 @@ export default function Home() {
                                     {getStatusIcon(project.status)}
                                   </Badge>
                                 </div>
-                                <p className="text-sm text-muted-foreground mt-1">
-                                  {project.groups?.name || "未知小组"}
-                                </p>
                                 <p className="text-xs text-muted-foreground mt-1">
                                   创建者: {project.users?.name || "未知"}
                                 </p>
@@ -2045,11 +2322,11 @@ export default function Home() {
                                 role="button"
                                 tabIndex={0}
                                 onClick={() => {
-                                  if (confirm(`确定删除项目「${project.name}」吗？相关文档和分析数据将一并删除。`)) {
+                                  if (confirm(`确定删除「${project.groups?.name || "未知小组"}」的项目吗？相关文档和分析数据将一并删除。`)) {
                                     deleteProject(project.id);
                                   }
                                 }}
-                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (confirm(`确定删除项目「${project.name}」吗？`)) deleteProject(project.id); } }}
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (confirm(`确定删除「${project.groups?.name || "未知小组"}」的项目吗？`)) deleteProject(project.id); } }}
                                 className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-all duration-300 cursor-pointer select-none bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 dark:hover:text-red-400"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -2094,10 +2371,10 @@ export default function Home() {
                     <div className="flex items-center justify-between">
                       <CardTitle className="flex items-center gap-2">
                         <Zap className="h-5 w-5 text-emerald-600" />
-                        {selectedProject.name}
+                        {selectedProject.groups?.name || "未知小组"}
                       </CardTitle>
                       <Badge variant="outline" className="border-emerald-200 text-emerald-700">
-                        {selectedProject.groups?.name}
+                        {getStatusIcon(selectedProject.status)}
                       </Badge>
                     </div>
                   </CardHeader>
@@ -2349,9 +2626,6 @@ export default function Home() {
                                 </div>
                                 <div>
                                   <p className="font-medium">
-                                    {analysis.projects?.name || "-"}
-                                  </p>
-                                  <p className="text-sm text-muted-foreground">
                                     {analysis.projects?.groups?.name || "-"}
                                   </p>
                                 </div>
@@ -2472,16 +2746,8 @@ export default function Home() {
                       </div>
                     )}
                     <div className="space-y-4 py-4">
-                      <div className="space-y-2">
-                        <Label className="text-emerald-700">项目名称</Label>
-                        <Input
-                          value={newProject.name}
-                          onChange={(e) =>
-                            setNewProject({ ...newProject, name: e.target.value })
-                          }
-                          placeholder="请输入项目名称"
-                          className="border-emerald-200 focus:border-emerald-400"
-                        />
+                      <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700/50 text-emerald-700 dark:text-emerald-400 text-sm">
+                        项目将以您的小组名称自动命名
                       </div>
                       <div className="space-y-2">
                         <Label className="text-emerald-700">项目描述</Label>
@@ -2544,7 +2810,7 @@ export default function Home() {
                             >
                               <div className="flex-1 min-w-0">
                                 <div className="font-medium truncate flex items-center gap-2">
-                                  {project.name}
+                                  {project.groups?.name || "未知小组"}
                                   <Badge
                                     variant={
                                       selectedProject?.id === project.id
@@ -2611,8 +2877,7 @@ export default function Home() {
                                   <AlertDialogHeader>
                                     <AlertDialogTitle>确认删除</AlertDialogTitle>
                                     <AlertDialogDescription>
-                                      确定要删除项目 &quot;{project.name}&quot;
-                                      吗？相关的文档和分析结果也会被删除。
+                                      确定要删除 &quot;{project.groups?.name || "未知小组"}&quot; 的项目吗？相关的文档和分析结果也会被删除。
                                     </AlertDialogDescription>
                                   </AlertDialogHeader>
                                   <AlertDialogFooter>
@@ -2642,13 +2907,13 @@ export default function Home() {
                         <div className="flex items-center justify-between">
                           <CardTitle className="text-lg flex items-center gap-2">
                             <Zap className="h-5 w-5 text-emerald-600" />
-                            {selectedProject.name}
+                            {selectedProject.groups?.name || "未知小组"}
                           </CardTitle>
                           <Badge
                             variant="outline"
                             className="border-emerald-200 text-emerald-700"
                           >
-                            {user.groups?.name}
+                            {getStatusIcon(selectedProject.status)}
                           </Badge>
                         </div>
                         {selectedProject.description && (
@@ -2895,10 +3160,7 @@ export default function Home() {
                               onClick={() => selectBrowseProject(project)}
                             >
                               <div className="flex-1 min-w-0">
-                                <div className="font-medium truncate">{project.name}</div>
-                                <p className="text-xs mt-1 opacity-70">
-                                  {project.groups?.name || "未分组"}
-                                </p>
+                                <div className="font-medium truncate">{project.groups?.name || "未知小组"}</div>
                               </div>
                             </div>
                             <div className="flex items-center justify-end mt-2 pt-2 border-t border-emerald-100/30 dark:border-emerald-800/30">
@@ -2942,7 +3204,7 @@ export default function Home() {
                         <div className="flex items-center justify-between">
                           <CardTitle className="text-lg flex items-center gap-2">
                             <Zap className="h-5 w-5 text-emerald-600" />
-                            {browseSelectedProject.name}
+                            {browseSelectedProject.groups?.name || "未知小组"}
                           </CardTitle>
                           <Badge variant="outline" className="border-emerald-200 text-emerald-700">
                             {getStatusIcon(browseSelectedProject.status)}
@@ -2954,7 +3216,7 @@ export default function Home() {
                           </p>
                         )}
                         <p className="text-xs text-muted-foreground">
-                          所属小组: {browseSelectedProject.groups?.name || "未分组"} | 创建者: {browseSelectedProject.users?.name || "未知"}
+                          创建者: {browseSelectedProject.users?.name || "未知"}
                         </p>
                       </CardHeader>
                       <CardContent className="space-y-4">
@@ -3209,9 +3471,6 @@ export default function Home() {
                                 </div>
                                 <div>
                                   <p className="font-medium">
-                                    {analysis.projects?.name || "-"}
-                                  </p>
-                                  <p className="text-sm text-muted-foreground">
                                     {analysis.projects?.groups?.name || "-"}
                                   </p>
                                 </div>
