@@ -1423,7 +1423,7 @@ export default function Home() {
                   }`}
                 >
                   <UserPlus className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                  <span className="text-xs md:text-sm whitespace-nowrap">用户</span>
+                  <span className="text-xs md:text-sm whitespace-nowrap">用户<span className="hidden md:inline">管理</span></span>
                 </button>
                 <button
                   onClick={() => setAdminTab("groups")}
@@ -1434,7 +1434,7 @@ export default function Home() {
                   }`}
                 >
                   <Users className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                  <span className="text-xs md:text-sm whitespace-nowrap">小组</span>
+                  <span className="text-xs md:text-sm whitespace-nowrap">小组<span className="hidden md:inline">管理</span></span>
                 </button>
                 <button
                   onClick={() => setAdminTab("projects")}
@@ -1445,7 +1445,7 @@ export default function Home() {
                   }`}
                 >
                   <FolderOpen className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                  <span className="text-xs md:text-sm whitespace-nowrap">项目</span>
+                  <span className="text-xs md:text-sm whitespace-nowrap">项目<span className="hidden md:inline">浏览</span></span>
                 </button>
                 <button
                   onClick={() => setAdminTab("scores")}
@@ -1456,7 +1456,7 @@ export default function Home() {
                   }`}
                 >
                   <BarChart3 className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                  <span className="text-xs md:text-sm whitespace-nowrap">排行</span>
+                  <span className="text-xs md:text-sm whitespace-nowrap">评分<span className="hidden md:inline">排行</span></span>
                 </button>
               </div>
             </div>
@@ -2249,7 +2249,7 @@ export default function Home() {
                   }`}
                 >
                   <Users className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                  <span className="text-xs md:text-sm whitespace-nowrap">小组</span>
+                  <span className="text-xs md:text-sm whitespace-nowrap">小组<span className="hidden md:inline">管理</span></span>
                 </button>
                 <button
                   onClick={() => setTeacherTab("projects")}
@@ -2260,7 +2260,7 @@ export default function Home() {
                   }`}
                 >
                   <FolderOpen className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                  <span className="text-xs md:text-sm whitespace-nowrap">项目</span>
+                  <span className="text-xs md:text-sm whitespace-nowrap">项目<span className="hidden md:inline">浏览</span></span>
                 </button>
                 <button
                   onClick={() => setTeacherTab("scores")}
@@ -2271,7 +2271,7 @@ export default function Home() {
                   }`}
                 >
                   <BarChart3 className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                  <span className="text-xs md:text-sm whitespace-nowrap">排行</span>
+                  <span className="text-xs md:text-sm whitespace-nowrap">评分<span className="hidden md:inline">排行</span></span>
                 </button>
               </div>
             </div>
@@ -2861,7 +2861,7 @@ export default function Home() {
                   }`}
                 >
                   <FolderOpen className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                  <span className="text-xs md:text-sm whitespace-nowrap">我的</span>
+                  <span className="text-xs md:text-sm whitespace-nowrap">我的<span className="hidden md:inline">项目</span></span>
                 </button>
                 <button
                   onClick={() => { setStudentTab("browse"); loadBrowseProjects(); }}
@@ -2872,7 +2872,7 @@ export default function Home() {
                   }`}
                 >
                   <Globe className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                  <span className="text-xs md:text-sm whitespace-nowrap">浏览</span>
+                  <span className="text-xs md:text-sm whitespace-nowrap">浏览<span className="hidden md:inline">项目</span></span>
                 </button>
                 <button
                   onClick={() => setStudentTab("scores")}
@@ -2883,7 +2883,7 @@ export default function Home() {
                   }`}
                 >
                   <BarChart3 className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                  <span className="text-xs md:text-sm whitespace-nowrap">排行</span>
+                  <span className="text-xs md:text-sm whitespace-nowrap">评分<span className="hidden md:inline">排行</span></span>
                 </button>
               </div>
             </div>
