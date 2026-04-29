@@ -370,6 +370,7 @@
   opacity: 0;
   transition: opacity 0.3s ease;
   pointer-events: none;
+  backdrop-filter: blur(2px);
 }
 
 .mobile-sidebar-overlay.active {
@@ -382,16 +383,25 @@
   top: 0;
   left: 0;
   bottom: 0;
-  width: 280px;
+  width: 300px;
   z-index: 100;
   transform: translateX(-100%);
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow-y: auto;
   overscroll-behavior: contain;
+  box-shadow: none;
 }
 
 .mobile-sidebar.active {
   transform: translateX(0);
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
+}
+
+/* 桌面端侧边栏稍宽 */
+@media (min-width: 768px) {
+  .mobile-sidebar {
+    width: 320px;
+  }
 }
 
 /* ========== 响应式：平板与手机适配 ========== */

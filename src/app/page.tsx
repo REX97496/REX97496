@@ -62,6 +62,8 @@ import {
   Globe,
   Menu,
   X,
+  Route,
+  SunMoon,
 } from "lucide-react";
 
 interface User {
@@ -1117,24 +1119,32 @@ export default function Home() {
         <div className="absolute top-1/3 right-1/3 w-64 h-64 bg-green-200/20 dark:bg-green-500/5 rounded-full blur-3xl animate-float delay-300" />
       </div>
 
-      {/* 移动端侧边栏遮罩 */}
+      {/* 侧边栏遮罩 - 全设备通用 */}
       <div
-        className={`mobile-sidebar-overlay md:hidden ${mobileSidebarOpen ? "active" : ""}`}
+        className={`mobile-sidebar-overlay ${mobileSidebarOpen ? "active" : ""}`}
         onClick={() => setMobileSidebarOpen(false)}
       />
 
-      {/* 移动端侧边栏 */}
-      <div className={`mobile-sidebar md:hidden bg-white dark:bg-gray-800 border-r border-emerald-100/50 dark:border-gray-700 ${mobileSidebarOpen ? "active" : ""}`}>
-        <div className="p-4 space-y-4">
+      {/* 侧边栏 - 全设备通用 */}
+      <div className={`mobile-sidebar bg-white dark:bg-gray-800 border-r border-emerald-100/50 dark:border-gray-700 ${mobileSidebarOpen ? "active" : ""}`}>
+        <div className="p-4 space-y-3">
           {/* 侧边栏头部 - logo + 关闭 */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between pb-2 border-b border-gray-100 dark:border-gray-700">
             <div className="flex items-center gap-2">
-              <div className="relative bg-gradient-to-br from-emerald-500 to-teal-500 p-1.5 rounded-lg shadow-lg">
-                <BarChart3 className="h-5 w-5 text-white" />
+              <div className="relative">
+                <div className="absolute inset-0 bg-gradient-to-r from-emerald-400 to-teal-400 rounded-lg blur-md opacity-40" />
+                <div className="relative bg-gradient-to-br from-emerald-500 to-teal-500 p-1.5 rounded-lg shadow-lg">
+                  <BarChart3 className="h-5 w-5 text-white" />
+                </div>
               </div>
-              <span className="text-sm font-bold bg-gradient-to-r from-emerald-700 to-teal-600 dark:from-emerald-400 dark:to-teal-300 bg-clip-text text-transparent">
-                智能项目评审
-              </span>
+              <div>
+                <span className="text-sm font-bold bg-gradient-to-r from-emerald-700 to-teal-600 dark:from-emerald-400 dark:to-teal-300 bg-clip-text text-transparent">
+                  智能项目评审系统
+                </span>
+                <p className="text-[10px] text-gray-400 dark:text-gray-500 flex items-center gap-0.5">
+                  <Sparkles className="h-2.5 w-2.5" /> AI 多维度分析
+                </p>
+              </div>
             </div>
             <button
               onClick={() => setMobileSidebarOpen(false)}
@@ -1144,231 +1154,156 @@ export default function Home() {
             </button>
           </div>
 
-          {/* 信封 */}
-          <button
-            onClick={() => { setMailOpen(true); loadMessages(); markInboxRead(); setMobileSidebarOpen(false); }}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/30 dark:to-orange-900/30 border border-amber-200 dark:border-amber-700/50 hover:from-amber-100 hover:to-orange-100 dark:hover:from-amber-800/40 dark:hover:to-orange-800/40 transition-all duration-200"
-          >
-            <div className="relative">
-              <Mail className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 h-3.5 w-3.5 rounded-full bg-red-500 text-white text-[8px] font-bold flex items-center justify-center animate-pulse">
-                  {unreadCount > 9 ? "9+" : unreadCount}
-                </span>
-              )}
-            </div>
-            <span className="text-sm text-amber-700 dark:text-amber-400">私信</span>
-          </button>
-
-          {/* 主题切换 */}
-          <div className="flex items-center justify-between px-3 py-2">
-            <span className="text-sm text-gray-600 dark:text-gray-400">深色模式</span>
-            <ThemeToggle />
-          </div>
-
-          {/* 路线切换 */}
-          {user.role === "admin" ? (
-            <div className="px-3">
-              <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">路线切换</p>
-              <div className="relative bg-blue-50/60 dark:bg-gray-700/70 rounded-lg p-0.5 flex">
-                <div
-                  className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(33.333%-1px)] bg-gradient-to-r from-blue-500 to-cyan-500 rounded-md shadow-sm transition-transform duration-300 ease-out z-10"
-                  style={{
-                    transform:
-                      currentRoute === "B"
-                        ? "translateX(calc(100% + 1px))"
-                        : currentRoute === "C"
-                        ? "translateX(calc(200% + 2px))"
-                        : "translateX(0)",
-                  }}
-                />
-                <div className="relative flex rounded-md z-20 w-full">
-                  {(["A", "B", "C"] as const).map((r) => (
-                    <button
-                      key={r}
-                      onClick={() => setCurrentRoute(r)}
-                      className={`flex-1 px-2.5 py-1.5 text-xs transition-all duration-300 text-center ${
-                        currentRoute === r
-                          ? "text-white font-bold"
-                          : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-white font-medium"
-                      }`}
-                    >
-                      {r}线
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="px-3 py-1">
-              <Badge variant="outline" className="border-blue-200 text-blue-700 dark:border-blue-500 dark:text-blue-400">
-                {user.route || "A"}路线
-              </Badge>
-            </div>
-          )}
-
-          {/* 用户信息 */}
+          {/* 用户信息卡片 */}
           <button
             onClick={() => { setSettingsOpen(true); setMobileSidebarOpen(false); }}
             className={
-              "w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border transition-all duration-200 cursor-pointer " +
+              "w-full flex items-center gap-3 px-3 py-3 rounded-xl border transition-all duration-200 cursor-pointer " +
               (user.role === "admin"
                 ? "border-red-200 text-red-700 dark:border-red-500/60 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 bg-red-50/50 dark:bg-red-900/10"
                 : "border-emerald-200 text-emerald-700 dark:border-emerald-500/60 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 bg-emerald-50/50 dark:bg-emerald-900/10")
             }
           >
-            <div className="h-6 w-6 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center shrink-0">
               {getAvatarUrl(user.id, user.avatar_url) ? (
                 <img src={getAvatarUrl(user.id, user.avatar_url)!} alt={user.name} className="h-full w-full object-cover" />
               ) : (
-                <User className="h-3 w-3 text-emerald-700 dark:text-emerald-300" />
+                <User className="h-5 w-5 text-emerald-700 dark:text-emerald-300" />
               )}
             </div>
             <div className="flex-1 text-left">
-              <p className="text-sm font-medium">{user.name}</p>
+              <p className="text-sm font-semibold">{user.name}</p>
               <p className="text-xs text-gray-500 dark:text-gray-400">{user.role === "admin" ? "管理员" : user.role === "teacher" ? "教师" : "学生"}</p>
             </div>
-            <ChevronRight className="h-3.5 w-3.5 opacity-50" />
+            <ChevronRight className="h-4 w-4 opacity-50" />
           </button>
 
-          {/* 退出登录 */}
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200"
-          >
-            <LogOut className="h-4 w-4" />
-            <span className="text-sm">退出登录</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 桌面端头部 - md 以上显示 */}
-      <header className="hidden md:block sticky top-0 z-50 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm border-b border-emerald-100/50 dark:border-gray-700">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="relative">
-                <div className="absolute inset-0 bg-gradient-to-r from-emerald-400 to-teal-400 rounded-xl blur-lg opacity-50 animate-pulse" />
-                <div className="relative bg-gradient-to-br from-emerald-500 to-teal-500 p-2 rounded-xl shadow-lg">
-                  <BarChart3 className="h-6 w-6 text-white" />
-                </div>
-              </div>
-              <div>
-                <h1 className="text-xl font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-emerald-700 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-400 bg-clip-text text-transparent">
-                  智能项目评审系统
-                </h1>
-                <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-                  <Sparkles className="h-3 w-3" />
-                  AI 驱动的多维度文档分析
-                </p>
-              </div>
-            </div>
-
-            {/* 信封图标 */}
+          {/* 侧边栏菜单项 */}
+          <div className="space-y-1 pt-1">
+            {/* 私信 */}
             <button
-              onClick={() => { setMailOpen(true); loadMessages(); markInboxRead(); }}
-              className="relative h-9 w-9 rounded-full flex items-center justify-center bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/30 dark:to-orange-900/30 hover:from-amber-100 hover:to-orange-100 dark:hover:from-amber-800/40 dark:hover:to-orange-800/40 transition-all duration-200 border border-amber-200 dark:border-amber-700/50"
-              title="私信"
+              onClick={() => { setMailOpen(true); loadMessages(); markInboxRead(); setMobileSidebarOpen(false); }}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700/70 transition-all duration-200"
             >
-              <Mail className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
-                  {unreadCount > 9 ? "9+" : unreadCount}
-                </span>
-              )}
+              <div className="relative h-9 w-9 rounded-full bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/30 dark:to-orange-900/30 border border-amber-200 dark:border-amber-700/50 flex items-center justify-center shrink-0">
+                <Mail className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </div>
+              <span className="text-sm text-gray-700 dark:text-gray-300">私信</span>
             </button>
 
-            {/* 用户信息 */}
-            <div className="flex items-center gap-3 flex-nowrap shrink-0">
+            {/* 深色模式 */}
+            <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-700/70 transition-all duration-200">
+              <div className="h-9 w-9 rounded-full bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-900/30 dark:to-purple-900/30 border border-indigo-200 dark:border-indigo-700/50 flex items-center justify-center shrink-0">
+                <SunMoon className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              </div>
+              <span className="text-sm text-gray-700 dark:text-gray-300 flex-1">深色模式</span>
               <ThemeToggle />
-              {/* 路线显示/切换 */}
-              {user.role === "admin" ? (
-                <div className="relative bg-blue-50/60 dark:bg-gray-700/70 rounded-lg p-0.5 flex">
-                  <div
-                    className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(33.333%-1px)] bg-gradient-to-r from-blue-500 to-cyan-500 rounded-md shadow-sm transition-transform duration-300 ease-out z-10"
-                    style={{
-                      transform:
-                        currentRoute === "B"
-                          ? "translateX(calc(100% + 1px))"
-                          : currentRoute === "C"
-                          ? "translateX(calc(200% + 2px))"
-                          : "translateX(0)",
-                    }}
-                  />
-                  <div className="relative flex rounded-md z-20">
-                    {(["A", "B", "C"] as const).map((r) => (
-                      <button
-                        key={r}
-                        onClick={() => setCurrentRoute(r)}
-                        className={`px-2.5 py-1 text-xs transition-all duration-300 ${
-                          currentRoute === r
-                            ? "text-white font-bold"
-                            : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-white font-medium"
-                        }`}
-                      >
-                        {r}线
-                      </button>
-                    ))}
+            </div>
+
+            {/* 路线切换 */}
+            {user.role === "admin" ? (
+              <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl">
+                <div className="h-9 w-9 rounded-full bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/30 dark:to-cyan-900/30 border border-blue-200 dark:border-blue-700/50 flex items-center justify-center shrink-0">
+                  <Route className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm text-gray-700 dark:text-gray-300 mb-1.5">路线切换</p>
+                  <div className="relative bg-blue-50/60 dark:bg-gray-700/70 rounded-lg p-0.5 flex">
+                    <div
+                      className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(33.333%-1px)] bg-gradient-to-r from-blue-500 to-cyan-500 rounded-md shadow-sm transition-transform duration-300 ease-out z-10"
+                      style={{
+                        transform:
+                          currentRoute === "B"
+                            ? "translateX(calc(100% + 1px))"
+                            : currentRoute === "C"
+                            ? "translateX(calc(200% + 2px))"
+                            : "translateX(0)",
+                      }}
+                    />
+                    <div className="relative flex rounded-md z-20 w-full">
+                      {(["A", "B", "C"] as const).map((r) => (
+                        <button
+                          key={r}
+                          onClick={() => setCurrentRoute(r)}
+                          className={`flex-1 px-2.5 py-1 text-xs transition-all duration-300 text-center ${
+                            currentRoute === r
+                              ? "text-white font-bold"
+                              : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-white font-medium"
+                          }`}
+                        >
+                          {r}线
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
-              ) : (
+              </div>
+            ) : (
+              <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl">
+                <div className="h-9 w-9 rounded-full bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-900/30 dark:to-cyan-900/30 border border-blue-200 dark:border-blue-700/50 flex items-center justify-center shrink-0">
+                  <Route className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                </div>
+                <span className="text-sm text-gray-700 dark:text-gray-300 flex-1">当前路线</span>
                 <Badge variant="outline" className="border-blue-200 text-blue-700 dark:border-blue-500 dark:text-blue-400">
                   {user.route || "A"}路线
                 </Badge>
-              )}
-              <button
-                onClick={() => setSettingsOpen(true)}
-                className={
-                  "flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all duration-200 cursor-pointer whitespace-nowrap " +
-                  (user.role === "admin"
-                    ? "border-red-200 text-red-700 dark:border-red-500/60 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 bg-red-50/50 dark:bg-red-900/10"
-                    : "border-emerald-200 text-emerald-700 dark:border-emerald-500/60 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 bg-emerald-50/50 dark:bg-emerald-900/10")
-                }
-              >
-                <div className="h-5 w-5 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center shrink-0">
-                  {getAvatarUrl(user.id, user.avatar_url) ? (
-                    <img src={getAvatarUrl(user.id, user.avatar_url)!} alt={user.name} className="h-full w-full object-cover" />
-                  ) : (
-                    <User className="h-2.5 w-2.5 text-emerald-700 dark:text-emerald-300" />
-                  )}
-                </div>
-                <span className="text-xs font-medium">{user.role === "admin" ? "管理员" : user.role === "teacher" ? "教师" : "学生"}</span>
-                <ChevronRight className="h-3 w-3 opacity-50" />
-              </button>
-              <button
-                onClick={handleLogout}
-                className="h-8 px-3 rounded-lg text-xs text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200 flex items-center gap-1 whitespace-nowrap shrink-0"
-                title="退出登录"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                退出
-              </button>
-            </div>
+              </div>
+            )}
+          </div>
+
+          {/* 底部退出按钮 */}
+          <div className="pt-3 mt-auto border-t border-gray-100 dark:border-gray-700">
+            <button
+              onClick={handleLogout}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200"
+            >
+              <div className="h-9 w-9 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center shrink-0">
+                <LogOut className="h-4 w-4" />
+              </div>
+              <span className="text-sm">退出登录</span>
+            </button>
           </div>
         </div>
-      </header>
+      </div>
 
-      {/* 移动端顶部迷你栏 - md 以下显示 */}
-      <header className="md:hidden sticky top-0 z-40 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm border-b border-emerald-100/50 dark:border-gray-700">
-        <div className="flex items-center justify-between px-3 py-2">
-          <button
-            onClick={() => setMobileSidebarOpen(true)}
-            className="h-9 w-9 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-          >
-            <Menu className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-          </button>
-          <div className="flex items-center gap-2">
-            <div className="bg-gradient-to-br from-emerald-500 to-teal-500 p-1.5 rounded-lg">
-              <BarChart3 className="h-4 w-4 text-white" />
+      {/* 统一顶部栏 - 全设备通用 */}
+      <header className="sticky top-0 z-40 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm border-b border-emerald-100/50 dark:border-gray-700">
+        <div className="flex items-center justify-between px-3 py-2.5">
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => setMobileSidebarOpen(true)}
+              className="h-9 w-9 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              title="打开菜单"
+            >
+              <Menu className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+            </button>
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <div className="absolute inset-0 bg-gradient-to-r from-emerald-400 to-teal-400 rounded-lg blur-md opacity-40" />
+                <div className="relative bg-gradient-to-br from-emerald-500 to-teal-500 p-1.5 rounded-lg shadow-lg">
+                  <BarChart3 className="h-4 w-4 text-white" />
+                </div>
+              </div>
+              <div>
+                <h1 className="text-sm font-bold bg-gradient-to-r from-emerald-700 to-teal-600 dark:from-emerald-400 dark:to-teal-300 bg-clip-text text-transparent">
+                  智能项目评审系统
+                </h1>
+                <p className="text-[10px] text-gray-400 dark:text-gray-500 hidden sm:flex items-center gap-0.5">
+                  <Sparkles className="h-2.5 w-2.5" /> AI 多维度分析
+                </p>
+              </div>
             </div>
-            <h1 className="text-sm font-bold bg-gradient-to-r from-emerald-700 to-teal-600 dark:from-emerald-400 dark:to-teal-300 bg-clip-text text-transparent">
-              智能项目评审
-            </h1>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => { setMailOpen(true); loadMessages(); markInboxRead(); }}
-              className="relative h-8 w-8 rounded-full flex items-center justify-center bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700/50"
+              className="relative h-8 w-8 rounded-full flex items-center justify-center bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700/50 hover:bg-amber-100 dark:hover:bg-amber-800/40 transition-colors"
+              title="私信"
             >
               <Mail className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
               {unreadCount > 0 && (
@@ -1378,8 +1313,9 @@ export default function Home() {
               )}
             </button>
             <button
-              onClick={() => setSettingsOpen(true)}
-              className="h-8 w-8 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center border border-emerald-200 dark:border-emerald-600"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="h-8 w-8 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center border border-emerald-200 dark:border-emerald-600 hover:opacity-80 transition-opacity"
+              title="设置"
             >
               {getAvatarUrl(user.id, user.avatar_url) ? (
                 <img src={getAvatarUrl(user.id, user.avatar_url)!} alt={user.name} className="h-full w-full object-cover" />
