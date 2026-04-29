@@ -137,7 +137,7 @@ export default function LoginPage() {
               </div>
             </div>
           </div>
-          <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-emerald-700 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-400 bg-clip-text text-transparent">
+          <h1 className="text-3xl font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-emerald-700 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-400 bg-clip-text text-transparent">
             智能项目评审系统
           </h1>
           <p className="text-sm text-emerald-600 dark:text-emerald-400 mt-2 flex items-center justify-center gap-1">
@@ -175,14 +175,14 @@ export default function LoginPage() {
                     <button
                       key={tab.value}
                       onClick={() => setActiveTab(tab.value)}
-                      className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-2 md:py-2.5 px-2 md:px-3 transition-all duration-300 ${
+                      className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
                         activeTab === tab.value
                           ? "text-white font-bold"
                           : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                       }`}
                     >
-                      <Icon className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                      <span className="text-xs md:text-sm whitespace-nowrap">{tab.label}</span>
+                      <Icon className="h-4 w-4" />
+                      <span className="text-sm whitespace-nowrap">{tab.label}</span>
                     </button>
                   );
                 })}
