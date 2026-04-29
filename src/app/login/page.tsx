@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +23,7 @@ type Role = "admin" | "teacher" | "student";
 export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const [activeTab, setActiveTab] = useState<Role>("teacher");
   const [activeRoute, setActiveRoute] = useState<"A" | "B" | "C">("A");
   const [adminForm, setAdminForm] = useState({ name: "", password: "" });
@@ -32,6 +33,14 @@ export default function LoginPage() {
     phone: "",
     password: "",
   });
+
+  // 设备检测
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
 
   const handleLogin = async () => {
     let payload: { role: Role; name: string; password: string; phone?: string; route?: string } | null = null;
@@ -137,7 +146,7 @@ export default function LoginPage() {
               </div>
             </div>
           </div>
-          <h1 className="text-3xl font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-emerald-700 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-400 bg-clip-text text-transparent">
+          <h1 className={`${isMobile ? "text-2xl" : "text-3xl"} font-bold bg-gradient-to-r from-emerald-700 via-teal-600 to-emerald-700 dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-400 bg-clip-text text-transparent`}>
             智能项目评审系统
           </h1>
           <p className="text-sm text-emerald-600 dark:text-emerald-400 mt-2 flex items-center justify-center gap-1">
@@ -153,11 +162,14 @@ export default function LoginPage() {
           </CardHeader>
           <CardContent className="pt-4 bg-gradient-to-b from-emerald-50/60 to-white/0 dark:from-gray-800 dark:to-gray-800">
             {/* 自定义滑动切换按钮 */}
-            <div className="relative mb-6 bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1.5">
+            <div className={`relative mb-6 bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg ${isMobile ? "p-1" : "p-1.5"}`}>
               {/* 绿色滑动滑框 */}
               <div
-                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.333%-4px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-20"
+                className={`absolute bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-20 ${
+                  isMobile ? "top-1 bottom-1 left-1" : "top-1.5 bottom-1.5 left-1.5"
+                }`}
                 style={{
+                  width: isMobile ? "calc(33.333% - 2px)" : "calc(33.333% - 4px)",
                   transform:
                     activeTab === "teacher"
                       ? "translateX(calc(100% + 2px))"
@@ -175,14 +187,14 @@ export default function LoginPage() {
                     <button
                       key={tab.value}
                       onClick={() => setActiveTab(tab.value)}
-                      className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
+                      className={`flex-1 flex items-center justify-center ${isMobile ? "gap-1 py-1.5 px-1" : "gap-2 py-2.5 px-3"} transition-all duration-300 ${
                         activeTab === tab.value
                           ? "text-white font-bold"
                           : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                       }`}
                     >
-                      <Icon className="h-4 w-4" />
-                      <span className="text-sm whitespace-nowrap">{tab.label}</span>
+                      <Icon className={isMobile ? "h-3.5 w-3.5" : "h-4 w-4"} />
+                      <span className={`${isMobile ? "text-xs" : "text-sm"} whitespace-nowrap`}>{tab.label}</span>
                     </button>
                   );
                 })}
@@ -191,12 +203,15 @@ export default function LoginPage() {
 
             {/* 路线选择（仅教师和学生需要选择） */}
             {activeTab !== "admin" && (
-            <div className="relative mb-4 bg-blue-50/60 dark:bg-gray-700/70 rounded-lg p-1.5">
+            <div className={`relative mb-4 bg-blue-50/60 dark:bg-gray-700/70 rounded-lg ${isMobile ? "p-1" : "p-1.5"}`}>
               <Label className="block text-xs text-gray-500 dark:text-gray-400 mb-1.5 pl-1">选择路线</Label>
               {/* 路线滑块 */}
               <div
-                className="absolute bottom-1.5 left-1.5 w-[calc(33.333%-4px)] bg-gradient-to-r from-blue-500 to-cyan-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
+                className={`absolute bg-gradient-to-r from-blue-500 to-cyan-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10 ${
+                  isMobile ? "bottom-1 left-1" : "bottom-1.5 left-1.5"
+                }`}
                 style={{
+                  width: isMobile ? "calc(33.333% - 2px)" : "calc(33.333% - 4px)",
                   top: "26px",
                   transform:
                     activeRoute === "B"
@@ -207,36 +222,19 @@ export default function LoginPage() {
                 }}
               />
               <div className="relative flex rounded-md z-20">
-                <button
-                  onClick={() => setActiveRoute("A")}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 transition-all duration-300 ${
-                    activeRoute === "A"
-                      ? "text-white font-bold"
-                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
-                  }`}
-                >
-                  <span className="text-sm whitespace-nowrap">A 路线</span>
-                </button>
-                <button
-                  onClick={() => setActiveRoute("B")}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 transition-all duration-300 ${
-                    activeRoute === "B"
-                      ? "text-white font-bold"
-                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
-                  }`}
-                >
-                  <span className="text-sm whitespace-nowrap">B 路线</span>
-                </button>
-                <button
-                  onClick={() => setActiveRoute("C")}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2 px-3 transition-all duration-300 ${
-                    activeRoute === "C"
-                      ? "text-white font-bold"
-                      : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
-                  }`}
-                >
-                  <span className="text-sm whitespace-nowrap">C 路线</span>
-                </button>
+                {(["A", "B", "C"] as const).map((r) => (
+                  <button
+                    key={r}
+                    onClick={() => setActiveRoute(r)}
+                    className={`flex-1 flex items-center justify-center ${isMobile ? "gap-1 py-1.5 px-1" : "gap-2 py-2 px-3"} transition-all duration-300 ${
+                      activeRoute === r
+                        ? "text-white font-bold"
+                        : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
+                    }`}
+                  >
+                    <span className={`${isMobile ? "text-xs" : "text-sm"} whitespace-nowrap`}>{r} 路线</span>
+                  </button>
+                ))}
               </div>
             </div>
             )}
