@@ -612,18 +612,6 @@ export default function Home() {
   };
 
   // 删除项目
-  const deleteProject = async (id: string) => {
-    try {
-      await fetch(`/api/projects?id=${id}`, { method: "DELETE" });
-      fetchData();
-      if (selectedProject?.id === id) {
-        setSelectedProject(null);
-        setDocuments([]);
-      }
-    } catch (error) {
-      console.error("删除项目失败:", error);
-    }
-  };
 
   // 上传文件
   const uploadDocument = async () => {
@@ -698,6 +686,25 @@ export default function Home() {
       }
     } catch (error) {
       console.error("删除文档失败:", error);
+    }
+  };
+
+  // 删除项目
+  const deleteProject = async (id: string) => {
+    try {
+      const res = await fetch(`/api/projects?id=${id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (data.error) {
+        alert(data.error);
+        return;
+      }
+      if (selectedProject?.id === id) {
+        setSelectedProject(null);
+      }
+      fetchData();
+    } catch (error) {
+      console.error("删除项目失败:", error);
+      alert("删除项目失败");
     }
   };
 
@@ -2031,7 +2038,24 @@ export default function Home() {
                               </div>
                             </div>
                           </div>
-                          <div className="flex items-center justify-end mt-3 pt-2 border-t border-emerald-100/30 dark:border-emerald-800/30">
+                          <div className="flex items-center justify-between mt-3 pt-2 border-t border-emerald-100/30 dark:border-emerald-800/30">
+                            {/* 删除按钮 - 教师/管理员 */}
+                            {(user?.role === "teacher" || user?.role === "admin") && (
+                              <div
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => {
+                                  if (confirm(`确定删除项目「${project.name}」吗？相关文档和分析数据将一并删除。`)) {
+                                    deleteProject(project.id);
+                                  }
+                                }}
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (confirm(`确定删除项目「${project.name}」吗？`)) deleteProject(project.id); } }}
+                                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-all duration-300 cursor-pointer select-none bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                删除
+                              </div>
+                            )}
                             {/* 点赞按钮 */}
                             <div
                               role="button"
@@ -2428,7 +2452,10 @@ export default function Home() {
                   onOpenChange={setCreateProjectDialogOpen}
                 >
                   <DialogTrigger asChild>
-                    <Button className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300 btn-ripple">
+                    <Button
+                      className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300 btn-ripple"
+                      disabled={projects.length > 0}
+                    >
                       <Plus className="h-4 w-4 mr-2" />
                       新建项目
                     </Button>
@@ -2439,6 +2466,11 @@ export default function Home() {
                         新建项目
                       </DialogTitle>
                     </DialogHeader>
+                    {projects.length > 0 && (
+                      <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50 text-amber-700 dark:text-amber-400 text-sm">
+                        您的小组已有项目，一个小组只能创建一个项目。如需修改，请删除现有项目后重新创建。
+                      </div>
+                    )}
                     <div className="space-y-4 py-4">
                       <div className="space-y-2">
                         <Label className="text-emerald-700">项目名称</Label>

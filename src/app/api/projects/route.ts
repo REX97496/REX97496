@@ -95,6 +95,20 @@ export async function POST(request: NextRequest) {
 
     const client = getSupabaseClient();
 
+    // 检查该小组是否已有项目
+    const { data: existingProject } = await client
+      .from("projects")
+      .select("id, name")
+      .eq("group_id", groupId)
+      .maybeSingle();
+
+    if (existingProject) {
+      return NextResponse.json(
+        { error: `该小组已有项目「${existingProject.name}」，一个小组只能有一个项目` },
+        { status: 400 }
+      );
+    }
+
     const { data, error } = await client
       .from("projects")
       .insert({
