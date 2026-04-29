@@ -361,3 +361,117 @@
 .delay-400 { animation-delay: 400ms; }
 .delay-500 { animation-delay: 500ms; }
 
+/* ========== 响应式：移动端侧边栏 ========== */
+.mobile-sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 90;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.mobile-sidebar-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.mobile-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 280px;
+  z-index: 100;
+  transform: translateX(-100%);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mobile-sidebar.active {
+  transform: translateX(0);
+}
+
+/* ========== 响应式：平板与手机适配 ========== */
+
+/* 平板竖屏 (768px - 1024px) */
+@media (max-width: 1024px) {
+  .responsive-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+/* 手机竖屏 (< 768px) */
+@media (max-width: 767px) {
+  .responsive-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* 卡片内容更紧凑 */
+  .responsive-card {
+    padding: 0.75rem !important;
+  }
+
+  /* 标题缩放 */
+  .responsive-title {
+    font-size: 1rem !important;
+  }
+
+  /* 分数网格改为 2 列 */
+  .responsive-score-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+
+  /* 对话框全屏 */
+  .responsive-dialog-content {
+    width: 95vw !important;
+    max-width: 95vw !important;
+    max-height: 90vh !important;
+    margin: auto !important;
+  }
+}
+
+/* 小屏手机 (< 480px) */
+@media (max-width: 479px) {
+  .responsive-grid {
+    gap: 0.5rem !important;
+  }
+
+  .responsive-card {
+    padding: 0.625rem !important;
+  }
+
+  /* 用户列表紧凑化 */
+  .responsive-user-item {
+    padding: 0.5rem !important;
+  }
+
+  /* 标签页按钮更小 */
+  .responsive-tab-btn {
+    padding: 0.375rem 0.5rem !important;
+    font-size: 0.75rem !important;
+  }
+
+  /* 排行榜紧凑 */
+  .responsive-rank-item {
+    padding: 0.5rem !important;
+  }
+}
+
+/* ========== 响应式：对话框移动端全屏 ========== */
+@media (max-width: 640px) {
+  [data-slot="dialog-content"] {
+    width: 95vw !important;
+    max-width: 95vw !important;
+    max-height: 85vh !important;
+    padding: 1rem !important;
+  }
+
+  [data-slot="alert-dialog-content"] {
+    width: 90vw !important;
+    max-width: 90vw !important;
+  }
+}
+

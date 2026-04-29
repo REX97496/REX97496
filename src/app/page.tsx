@@ -60,6 +60,8 @@ import {
   Send,
   Inbox,
   Globe,
+  Menu,
+  X,
 } from "lucide-react";
 
 interface User {
@@ -203,6 +205,7 @@ export default function Home() {
 
   // 设置弹窗
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -1103,8 +1106,133 @@ export default function Home() {
         <div className="absolute top-1/3 right-1/3 w-64 h-64 bg-green-200/20 dark:bg-green-500/5 rounded-full blur-3xl animate-float delay-300" />
       </div>
 
-      {/* 头部 */}
-      <header className="sticky top-0 z-50 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm border-b border-emerald-100/50 dark:border-gray-700">
+      {/* 移动端侧边栏遮罩 */}
+      <div
+        className={`mobile-sidebar-overlay md:hidden ${mobileSidebarOpen ? "active" : ""}`}
+        onClick={() => setMobileSidebarOpen(false)}
+      />
+
+      {/* 移动端侧边栏 */}
+      <div className={`mobile-sidebar md:hidden bg-white dark:bg-gray-800 border-r border-emerald-100/50 dark:border-gray-700 ${mobileSidebarOpen ? "active" : ""}`}>
+        <div className="p-4 space-y-4">
+          {/* 侧边栏头部 - logo + 关闭 */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="relative bg-gradient-to-br from-emerald-500 to-teal-500 p-1.5 rounded-lg shadow-lg">
+                <BarChart3 className="h-5 w-5 text-white" />
+              </div>
+              <span className="text-sm font-bold bg-gradient-to-r from-emerald-700 to-teal-600 dark:from-emerald-400 dark:to-teal-300 bg-clip-text text-transparent">
+                智能项目评审
+              </span>
+            </div>
+            <button
+              onClick={() => setMobileSidebarOpen(false)}
+              className="h-8 w-8 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+            >
+              <X className="h-5 w-5 text-gray-500" />
+            </button>
+          </div>
+
+          {/* 信封 */}
+          <button
+            onClick={() => { setMailOpen(true); loadMessages(); markInboxRead(); setMobileSidebarOpen(false); }}
+            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/30 dark:to-orange-900/30 border border-amber-200 dark:border-amber-700/50 hover:from-amber-100 hover:to-orange-100 dark:hover:from-amber-800/40 dark:hover:to-orange-800/40 transition-all duration-200"
+          >
+            <div className="relative">
+              <Mail className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 h-3.5 w-3.5 rounded-full bg-red-500 text-white text-[8px] font-bold flex items-center justify-center animate-pulse">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </div>
+            <span className="text-sm text-amber-700 dark:text-amber-400">私信</span>
+          </button>
+
+          {/* 主题切换 */}
+          <div className="flex items-center justify-between px-3 py-2">
+            <span className="text-sm text-gray-600 dark:text-gray-400">深色模式</span>
+            <ThemeToggle />
+          </div>
+
+          {/* 路线切换 */}
+          {user.role === "admin" ? (
+            <div className="px-3">
+              <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">路线切换</p>
+              <div className="relative bg-blue-50/60 dark:bg-gray-700/70 rounded-lg p-0.5 flex">
+                <div
+                  className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(33.333%-1px)] bg-gradient-to-r from-blue-500 to-cyan-500 rounded-md shadow-sm transition-transform duration-300 ease-out z-10"
+                  style={{
+                    transform:
+                      currentRoute === "B"
+                        ? "translateX(calc(100% + 1px))"
+                        : currentRoute === "C"
+                        ? "translateX(calc(200% + 2px))"
+                        : "translateX(0)",
+                  }}
+                />
+                <div className="relative flex rounded-md z-20 w-full">
+                  {(["A", "B", "C"] as const).map((r) => (
+                    <button
+                      key={r}
+                      onClick={() => setCurrentRoute(r)}
+                      className={`flex-1 px-2.5 py-1.5 text-xs transition-all duration-300 text-center ${
+                        currentRoute === r
+                          ? "text-white font-bold"
+                          : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-white font-medium"
+                      }`}
+                    >
+                      {r}线
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="px-3 py-1">
+              <Badge variant="outline" className="border-blue-200 text-blue-700 dark:border-blue-500 dark:text-blue-400">
+                {user.route || "A"}路线
+              </Badge>
+            </div>
+          )}
+
+          {/* 用户信息 */}
+          <button
+            onClick={() => { setSettingsOpen(true); setMobileSidebarOpen(false); }}
+            className={
+              "w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border transition-all duration-200 cursor-pointer " +
+              (user.role === "admin"
+                ? "border-red-200 text-red-700 dark:border-red-500/60 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 bg-red-50/50 dark:bg-red-900/10"
+                : "border-emerald-200 text-emerald-700 dark:border-emerald-500/60 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 bg-emerald-50/50 dark:bg-emerald-900/10")
+            }
+          >
+            <div className="h-6 w-6 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center shrink-0">
+              {getAvatarUrl(user.id, user.avatar_url) ? (
+                <img src={getAvatarUrl(user.id, user.avatar_url)!} alt={user.name} className="h-full w-full object-cover" />
+              ) : (
+                <User className="h-3 w-3 text-emerald-700 dark:text-emerald-300" />
+              )}
+            </div>
+            <div className="flex-1 text-left">
+              <p className="text-sm font-medium">{user.name}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{user.role === "admin" ? "管理员" : user.role === "teacher" ? "教师" : "学生"}</p>
+            </div>
+            <ChevronRight className="h-3.5 w-3.5 opacity-50" />
+          </button>
+
+          {/* 退出登录 */}
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200"
+          >
+            <LogOut className="h-4 w-4" />
+            <span className="text-sm">退出登录</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 桌面端头部 - md 以上显示 */}
+      <header className="hidden md:block sticky top-0 z-50 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm border-b border-emerald-100/50 dark:border-gray-700">
         <div className="container mx-auto px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -1209,8 +1337,51 @@ export default function Home() {
         </div>
       </header>
 
+      {/* 移动端顶部迷你栏 - md 以下显示 */}
+      <header className="md:hidden sticky top-0 z-40 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm border-b border-emerald-100/50 dark:border-gray-700">
+        <div className="flex items-center justify-between px-3 py-2">
+          <button
+            onClick={() => setMobileSidebarOpen(true)}
+            className="h-9 w-9 rounded-lg flex items-center justify-center hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+          >
+            <Menu className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+          </button>
+          <div className="flex items-center gap-2">
+            <div className="bg-gradient-to-br from-emerald-500 to-teal-500 p-1.5 rounded-lg">
+              <BarChart3 className="h-4 w-4 text-white" />
+            </div>
+            <h1 className="text-sm font-bold bg-gradient-to-r from-emerald-700 to-teal-600 dark:from-emerald-400 dark:to-teal-300 bg-clip-text text-transparent">
+              智能项目评审
+            </h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => { setMailOpen(true); loadMessages(); markInboxRead(); }}
+              className="relative h-8 w-8 rounded-full flex items-center justify-center bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-700/50"
+            >
+              <Mail className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 h-3.5 w-3.5 rounded-full bg-red-500 text-white text-[8px] font-bold flex items-center justify-center animate-pulse">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </button>
+            <button
+              onClick={() => setSettingsOpen(true)}
+              className="h-8 w-8 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center border border-emerald-200 dark:border-emerald-600"
+            >
+              {getAvatarUrl(user.id, user.avatar_url) ? (
+                <img src={getAvatarUrl(user.id, user.avatar_url)!} alt={user.name} className="h-full w-full object-cover" />
+              ) : (
+                <User className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-300" />
+              )}
+            </button>
+          </div>
+        </div>
+      </header>
+
       {/* 主内容 */}
-      <main className="container mx-auto px-4 py-4 relative z-10">
+      <main className="container mx-auto px-2 md:px-4 py-3 md:py-4 relative z-10">
         {user.role === "student" && !user.group_id ? (
           // 未绑定小组的学生 - 仅显示提示
           <div className="flex flex-col items-center justify-center min-h-[60vh]">
@@ -1227,7 +1398,7 @@ export default function Home() {
         ) : user.role === "admin" ? (
           // 管理员视图
           <Tabs value={adminTab} onValueChange={setAdminTab} className="space-y-4">
-            <div className="relative mx-auto max-w-2xl bg-red-50/60 dark:bg-gray-700/70 rounded-lg p-1.5">
+            <div className="relative mx-auto max-w-2xl bg-red-50/60 dark:bg-gray-700/70 rounded-lg p-1 md:p-1.5">
               {/* 滑块 */}
               <div
                 className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(25%-4px)] bg-gradient-to-r from-red-500 to-orange-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
@@ -1245,47 +1416,47 @@ export default function Home() {
               <div className="relative flex rounded-md z-20">
                 <button
                   onClick={() => setAdminTab("users")}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-2 md:py-2.5 px-1 md:px-3 transition-all duration-300 ${
                     adminTab === "users"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
-                  <UserPlus className="h-4 w-4" />
-                  <span className="text-sm whitespace-nowrap">用户管理</span>
+                  <UserPlus className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                  <span className="text-xs md:text-sm whitespace-nowrap">用户</span>
                 </button>
                 <button
                   onClick={() => setAdminTab("groups")}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-2 md:py-2.5 px-1 md:px-3 transition-all duration-300 ${
                     adminTab === "groups"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
-                  <Users className="h-4 w-4" />
-                  <span className="text-sm whitespace-nowrap">小组管理</span>
+                  <Users className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                  <span className="text-xs md:text-sm whitespace-nowrap">小组</span>
                 </button>
                 <button
                   onClick={() => setAdminTab("projects")}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-2 md:py-2.5 px-1 md:px-3 transition-all duration-300 ${
                     adminTab === "projects"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
-                  <FolderOpen className="h-4 w-4" />
-                  <span className="text-sm whitespace-nowrap">项目浏览</span>
+                  <FolderOpen className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                  <span className="text-xs md:text-sm whitespace-nowrap">项目</span>
                 </button>
                 <button
                   onClick={() => setAdminTab("scores")}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-2 md:py-2.5 px-1 md:px-3 transition-all duration-300 ${
                     adminTab === "scores"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
-                  <BarChart3 className="h-4 w-4" />
-                  <span className="text-sm whitespace-nowrap">评分排行</span>
+                  <BarChart3 className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                  <span className="text-xs md:text-sm whitespace-nowrap">排行</span>
                 </button>
               </div>
             </div>
@@ -1431,7 +1602,7 @@ export default function Home() {
                       {allUsers.map((u, index) => (
                         <div
                           key={u.id}
-                          className="p-4 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 hover:bg-white hover:shadow-md transition-all duration-300"
+                          className="p-3 md:p-4 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 hover:bg-white hover:shadow-md transition-all duration-300"
                           style={{ animationDelay: `${index * 50}ms` }}
                         >
                           <div className="flex items-center justify-between">
@@ -1636,7 +1807,7 @@ export default function Home() {
                       <p>暂无小组</p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
                       {groups.map((group) => (
                         <div
                           key={group.id}
@@ -1738,7 +1909,7 @@ export default function Home() {
                       <p>暂无项目</p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
                       {projects.map((project, index) => (
                         <div
                           key={project.id}
@@ -1879,7 +2050,7 @@ export default function Home() {
                               <div key={analysis.id} className="p-4 rounded-xl bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600">
                                 <div className="flex items-center justify-between mb-3">
                                   <div className="flex items-center gap-3">
-                                    <span className="text-3xl font-bold text-gray-800 dark:text-gray-200">
+                                    <span className="text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-200">
                                       {parseFloat(analysis.total_score).toFixed(1)}
                                     </span>
                                     <span className="text-sm text-gray-500 dark:text-gray-400">总分</span>
@@ -2015,7 +2186,7 @@ export default function Home() {
                         .map((analysis, index) => (
                           <div
                             key={analysis.id}
-                            className="p-4 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 hover:bg-white dark:hover:bg-gray-600 hover:shadow-md transition-all duration-300"
+                            className="p-3 md:p-4 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 hover:bg-white dark:hover:bg-gray-600 hover:shadow-md transition-all duration-300"
                           >
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-3">
@@ -2039,7 +2210,7 @@ export default function Home() {
                                 </div>
                               </div>
                               <div className="text-right">
-                                <p className="text-2xl font-bold text-gray-800">
+                                <p className="text-xl md:text-2xl font-bold text-gray-800">
                                   {parseFloat(analysis.total_score).toFixed(1)}
                                 </p>
                               </div>
@@ -2055,10 +2226,10 @@ export default function Home() {
         ) : user.role === "teacher" ? (
           // 教师视图
           <Tabs value={teacherTab} onValueChange={setTeacherTab} className="space-y-4">
-            <div className="relative mx-auto max-w-xl bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1.5">
+            <div className="relative mx-auto max-w-xl bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1 md:p-1.5">
               {/* 滑块 */}
               <div
-                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.333%-4px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
+                className="absolute top-1 md:top-1.5 bottom-1 md:bottom-1.5 left-1 md:left-1.5 w-[calc(33.333%-4px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
                 style={{
                   transform:
                     teacherTab === "projects"
@@ -2071,36 +2242,36 @@ export default function Home() {
               <div className="relative flex rounded-md z-20">
                 <button
                   onClick={() => setTeacherTab("groups")}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-2 md:py-2.5 px-1 md:px-3 transition-all duration-300 ${
                     teacherTab === "groups"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
-                  <Users className="h-4 w-4" />
-                  <span className="text-sm whitespace-nowrap">小组管理</span>
+                  <Users className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                  <span className="text-xs md:text-sm whitespace-nowrap">小组</span>
                 </button>
                 <button
                   onClick={() => setTeacherTab("projects")}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-2 md:py-2.5 px-1 md:px-3 transition-all duration-300 ${
                     teacherTab === "projects"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
-                  <FolderOpen className="h-4 w-4" />
-                  <span className="text-sm whitespace-nowrap">项目浏览</span>
+                  <FolderOpen className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                  <span className="text-xs md:text-sm whitespace-nowrap">项目</span>
                 </button>
                 <button
                   onClick={() => setTeacherTab("scores")}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-2 md:py-2.5 px-1 md:px-3 transition-all duration-300 ${
                     teacherTab === "scores"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
-                  <BarChart3 className="h-4 w-4" />
-                  <span className="text-sm whitespace-nowrap">评分排行</span>
+                  <BarChart3 className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                  <span className="text-xs md:text-sm whitespace-nowrap">排行</span>
                 </button>
               </div>
             </div>
@@ -2126,7 +2297,7 @@ export default function Home() {
                       </DialogTrigger>
                       <DialogContent className="glass animate-scale-in">
                         <DialogHeader>
-                          <DialogTitle className="text-xl bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
+                          <DialogTitle className="text-lg md:text-xl bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
                             创建小组
                           </DialogTitle>
                         </DialogHeader>
@@ -2176,7 +2347,7 @@ export default function Home() {
                       <p>暂无小组，请先创建</p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
                       {groups.map((group, index) => (
                         <div
                           key={group.id}
@@ -2287,7 +2458,7 @@ export default function Home() {
                       <p>暂无项目</p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
                       {projects.map((project, index) => (
                         <div
                           key={project.id}
@@ -2539,7 +2710,7 @@ export default function Home() {
                               >
                                 <div className="flex items-center justify-between mb-3">
                                   <div className="flex items-center gap-3">
-                                    <span className="text-3xl font-bold text-amber-600 dark:text-amber-400">
+                                    <span className="text-2xl md:text-3xl font-bold text-amber-600 dark:text-amber-400">
                                       {parseFloat(analysis.total_score).toFixed(1)}
                                     </span>
                                     <span className="text-sm text-amber-700 dark:text-amber-300">总分</span>
@@ -2614,9 +2785,9 @@ export default function Home() {
                             style={{ animationDelay: `${index * 50}ms` }}
                           >
                             <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-4">
+                              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4">
                                 <div
-                                  className={`text-3xl font-bold ${
+                                  className={`text-2xl md:text-3xl font-bold ${
                                     index < 3
                                       ? "text-amber-500"
                                       : "text-muted-foreground"
@@ -2630,13 +2801,13 @@ export default function Home() {
                                   </p>
                                 </div>
                               </div>
-                              <div className="flex items-center gap-6">
+                              <div className="flex items-center gap-3 md:gap-6">
                                 <div className="text-center">
                                   <p className="text-xs text-muted-foreground">
                                     总分
                                   </p>
                                   <p
-                                    className={`text-2xl font-bold ${getScoreColor(
+                                    className={`text-xl md:text-2xl font-bold ${getScoreColor(
                                       parseFloat(analysis.total_score)
                                     )}`}
                                   >
@@ -2667,10 +2838,10 @@ export default function Home() {
         ) : (
           // 学生视图
           <Tabs value={studentTab} onValueChange={setStudentTab} className="space-y-4">
-            <div className="relative mx-auto max-w-lg bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1.5">
+            <div className="relative mx-auto max-w-lg bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1 md:p-1.5">
               {/* 滑块 */}
               <div
-                className="absolute top-1.5 bottom-1.5 left-1.5 w-[calc(33.33%-2px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
+                className="absolute top-1 md:top-1.5 bottom-1 md:bottom-1.5 left-1 md:left-1.5 w-[calc(33.33%-2px)] bg-gradient-to-r from-emerald-500 to-teal-500 rounded-md shadow-md transition-transform duration-300 ease-out z-10"
                 style={{
                   transform:
                     studentTab === "projects"
@@ -2683,36 +2854,36 @@ export default function Home() {
               <div className="relative flex rounded-md z-20">
                 <button
                   onClick={() => setStudentTab("projects")}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-2 md:py-2.5 px-1 md:px-3 transition-all duration-300 ${
                     studentTab === "projects"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
-                  <FolderOpen className="h-4 w-4" />
-                  <span className="text-sm whitespace-nowrap">我的项目</span>
+                  <FolderOpen className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                  <span className="text-xs md:text-sm whitespace-nowrap">我的</span>
                 </button>
                 <button
                   onClick={() => { setStudentTab("browse"); loadBrowseProjects(); }}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-2 md:py-2.5 px-1 md:px-3 transition-all duration-300 ${
                     studentTab === "browse"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
-                  <Globe className="h-4 w-4" />
-                  <span className="text-sm whitespace-nowrap">浏览项目</span>
+                  <Globe className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                  <span className="text-xs md:text-sm whitespace-nowrap">浏览</span>
                 </button>
                 <button
                   onClick={() => setStudentTab("scores")}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 px-3 transition-all duration-300 ${
+                  className={`flex-1 flex items-center justify-center gap-1 md:gap-2 py-2 md:py-2.5 px-1 md:px-3 transition-all duration-300 ${
                     studentTab === "scores"
                       ? "text-white font-bold"
                       : "text-gray-600 dark:text-gray-300 hover:text-gray-800 dark:hover:text-white font-medium"
                   }`}
                 >
-                  <BarChart3 className="h-4 w-4" />
-                  <span className="text-sm whitespace-nowrap">评分排行</span>
+                  <BarChart3 className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                  <span className="text-xs md:text-sm whitespace-nowrap">排行</span>
                 </button>
               </div>
             </div>
@@ -2776,11 +2947,11 @@ export default function Home() {
                 </Dialog>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
                 {/* 项目列表 */}
                 <Card className="lg:col-span-1 card-gradient shadow-lg border-0">
                   <CardHeader>
-                    <CardTitle className="text-lg">项目列表</CardTitle>
+                    <CardTitle className="text-base md:text-lg">项目列表</CardTitle>
                   </CardHeader>
                   <CardContent>
                     {loading ? (
@@ -2809,7 +2980,7 @@ export default function Home() {
                               onClick={() => selectProject(project)}
                             >
                               <div className="flex-1 min-w-0">
-                                <div className="font-medium truncate flex items-center gap-2">
+                                <div className="font-medium break-words flex items-center gap-2">
                                   {project.groups?.name || "未知小组"}
                                   <Badge
                                     variant={
@@ -2905,7 +3076,7 @@ export default function Home() {
                     <>
                       <CardHeader>
                         <div className="flex items-center justify-between">
-                          <CardTitle className="text-lg flex items-center gap-2">
+                          <CardTitle className="text-base md:text-lg flex items-center gap-2">
                             <Zap className="h-5 w-5 text-emerald-600" />
                             {selectedProject.groups?.name || "未知小组"}
                           </CardTitle>
@@ -2924,7 +3095,7 @@ export default function Home() {
                       </CardHeader>
                       <CardContent className="space-y-4">
                         {/* 文件上传 */}
-                        <div className="border-2 border-dashed border-emerald-200 rounded-xl p-6 bg-gradient-to-br from-emerald-50/50 to-teal-50/50 hover:border-emerald-400 transition-colors duration-300">
+                        <div className="border-2 border-dashed border-emerald-200 rounded-xl p-4 md:p-6 bg-gradient-to-br from-emerald-50/50 to-teal-50/50 hover:border-emerald-400 transition-colors duration-300">
                           <div className="flex items-center gap-4">
                             <Input
                               type="file"
@@ -3071,7 +3242,7 @@ export default function Home() {
                                   >
                                     <div className="flex items-center justify-between mb-3">
                                       <div className="flex items-center gap-3">
-                                        <span className="text-3xl font-bold text-amber-600 dark:text-amber-400">
+                                        <span className="text-2xl md:text-3xl font-bold text-amber-600 dark:text-amber-400">
                                           {parseFloat(analysis.total_score).toFixed(1)}
                                         </span>
                                         <span className="text-sm text-amber-700 dark:text-amber-300">总分</span>
@@ -3131,11 +3302,11 @@ export default function Home() {
                 浏览项目
               </h2>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
                 {/* 项目列表 */}
                 <Card className="lg:col-span-1 card-gradient shadow-lg border-0">
                   <CardHeader>
-                    <CardTitle className="text-lg">同路线项目</CardTitle>
+                    <CardTitle className="text-base md:text-lg">同路线项目</CardTitle>
                   </CardHeader>
                   <CardContent>
                     {browseProjects.length === 0 ? (
@@ -3160,7 +3331,7 @@ export default function Home() {
                               onClick={() => selectBrowseProject(project)}
                             >
                               <div className="flex-1 min-w-0">
-                                <div className="font-medium truncate">{project.groups?.name || "未知小组"}</div>
+                                <div className="font-medium break-words">{project.groups?.name || "未知小组"}</div>
                               </div>
                             </div>
                             <div className="flex items-center justify-end mt-2 pt-2 border-t border-emerald-100/30 dark:border-emerald-800/30">
@@ -3202,7 +3373,7 @@ export default function Home() {
                     <>
                       <CardHeader>
                         <div className="flex items-center justify-between">
-                          <CardTitle className="text-lg flex items-center gap-2">
+                          <CardTitle className="text-base md:text-lg flex items-center gap-2">
                             <Zap className="h-5 w-5 text-emerald-600" />
                             {browseSelectedProject.groups?.name || "未知小组"}
                           </CardTitle>
@@ -3273,7 +3444,7 @@ export default function Home() {
                                   >
                                     <div className="flex items-center justify-between mb-3">
                                       <div className="flex items-center gap-3">
-                                        <span className="text-3xl font-bold text-amber-600 dark:text-amber-400">
+                                        <span className="text-2xl md:text-3xl font-bold text-amber-600 dark:text-amber-400">
                                           {parseFloat(analysis.total_score).toFixed(1)}
                                         </span>
                                         <span className="text-sm text-amber-700 dark:text-amber-300">总分</span>
@@ -3461,7 +3632,7 @@ export default function Home() {
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-4">
                                 <div
-                                  className={`text-3xl font-bold ${
+                                  className={`text-2xl md:text-3xl font-bold ${
                                     index < 3
                                       ? "text-amber-500"
                                       : "text-muted-foreground"
@@ -3475,13 +3646,13 @@ export default function Home() {
                                   </p>
                                 </div>
                               </div>
-                              <div className="flex items-center gap-6">
+                              <div className="flex items-center gap-3 md:gap-6">
                                 <div className="text-center">
                                   <p className="text-xs text-muted-foreground">
                                     总分
                                   </p>
                                   <p
-                                    className={`text-2xl font-bold ${getScoreColor(
+                                    className={`text-xl md:text-2xl font-bold ${getScoreColor(
                                       parseFloat(analysis.total_score)
                                     )}`}
                                   >
@@ -3539,7 +3710,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {[
                   {
                     label: "科学性",
