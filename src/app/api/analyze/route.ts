@@ -339,15 +339,29 @@ ${extraContext}
     },
   ];
 
-  const response = await client.invoke(messages, {
-    model: "doubao-seed-1-8-251228",
-    temperature: 0.3,
-  });
+  let response;
+  try {
+    response = await client.invoke(messages, {
+      model: "doubao-seed-1-8-251228",
+      temperature: 0.3,
+    });
+  } catch (invokeError) {
+    console.error("LLM调用失败:", invokeError);
+    throw new Error(
+      `AI模型调用失败: ${invokeError instanceof Error ? invokeError.message : "未知错误"}，请稍后重试`
+    );
+  }
+
+  // 检查返回内容是否有效
+  if (!response?.content || typeof response.content !== "string") {
+    throw new Error("AI模型返回内容为空，请稍后重试");
+  }
 
   // 解析JSON结果
   const jsonMatch = response.content.match(/\{[\s\S]*\}/);
   if (!jsonMatch) {
-    throw new Error("无法解析分析结果");
+    console.error("LLM返回非JSON内容:", response.content.substring(0, 200));
+    throw new Error("AI返回格式异常，请稍后重试");
   }
 
   // 清理JSON字符串中的控制字符（ASCII 0-31，除允许的\t\n\r外）

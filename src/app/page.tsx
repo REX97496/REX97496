@@ -710,7 +710,12 @@ export default function Home() {
           ...(docType ? { docType } : {}),
         }),
       });
-      const data = await res.json();
+      let data: { success?: boolean; error?: string; analysis?: Analysis };
+      try {
+        data = await res.json();
+      } catch {
+        throw new Error("服务器返回了非JSON响应，请稍后重试");
+      }
       if (data.success) {
         await fetchData();
         fetchDocuments(selectedProject.id);
@@ -724,7 +729,7 @@ export default function Home() {
       }
     } catch (error) {
       console.error("分析失败:", error);
-      alert("分析失败，请检查文档格式是否正确");
+      alert(error instanceof Error ? error.message : "分析失败，请检查文档格式是否正确");
     } finally {
       setAnalyzing(false);
     }
