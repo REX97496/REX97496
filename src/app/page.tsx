@@ -1086,11 +1086,11 @@ export default function Home() {
 
   // 获取分数颜色
   const getScoreColor = (score: number) => {
-    if (score >= 90) return "text-emerald-600";
-    if (score >= 80) return "text-green-600";
-    if (score >= 70) return "text-yellow-600";
-    if (score >= 60) return "text-orange-600";
-    return "text-red-600";
+    if (score >= 90) return "text-emerald-600 dark:text-emerald-400";
+    if (score >= 80) return "text-green-600 dark:text-green-400";
+    if (score >= 70) return "text-yellow-600 dark:text-yellow-400";
+    if (score >= 60) return "text-orange-600 dark:text-orange-400";
+    return "text-red-600 dark:text-red-400";
   };
 
   // 获取状态图标
@@ -1497,7 +1497,7 @@ export default function Home() {
 
             {/* 用户管理 */}
             <TabsContent value="users" className="animate-fade-in-up">
-              <Card className="bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700">
+              <Card className="bg-card shadow-lg border border-border">
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <CardTitle className="flex items-center gap-2 text-gray-800 dark:text-gray-100">
@@ -1644,7 +1644,7 @@ export default function Home() {
                                 )}
                               </div>
                               <div>
-                                <p className="font-medium text-gray-800 dark:text-gray-200">{u.name}</p>
+                                <p className="font-medium text-foreground">{u.name}</p>
                                 <p className="text-sm text-gray-500 dark:text-gray-400">
                                   {u.role === "teacher" ? "教师" : `学生 - ${u.groups?.name || "未分配小组"}`}
                                   {u.route && u.role !== "admin" && <span className="ml-2 text-blue-500">{u.route}路线</span>}
@@ -1834,12 +1834,12 @@ export default function Home() {
                       {groups.map((group) => (
                         <div
                           key={group.id}
-                          className="p-4 rounded-xl bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 hover:bg-white dark:hover:bg-gray-600 hover:shadow-md transition-all duration-300"
+                          className="p-4 rounded-xl bg-muted/50 border border-border hover:bg-muted transition-all duration-300"
                         >
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
                               <div className="flex items-center gap-2">
-                                <h3 className="font-medium text-gray-800 dark:text-gray-200">{group.name}</h3>
+                                <h3 className="font-medium text-foreground">{group.name}</h3>
                                 {group.route && (
                                   <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-blue-200 text-blue-500 dark:border-blue-500 dark:text-blue-400">
                                     {group.route}线
@@ -1920,7 +1920,7 @@ export default function Home() {
             <TabsContent value="projects" className="animate-fade-in-up">
               <Card className="bg-white dark:bg-gray-800 shadow-lg border border-gray-200 dark:border-gray-700">
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-gray-800">
+                  <CardTitle className="flex items-center gap-2 text-foreground">
                     <FolderOpen className="h-5 w-5 text-red-500" />
                     所有项目
                   </CardTitle>
@@ -1945,7 +1945,7 @@ export default function Home() {
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
                                 <div className="flex items-center gap-2">
-                                  <h3 className="font-medium text-gray-800 dark:text-gray-200">{project.groups?.name || "未知小组"}</h3>
+                                  <h3 className="font-medium text-foreground">{project.groups?.name || "未知小组"}</h3>
                                   <Badge
                                     variant="outline"
                                     className="text-xs border-gray-200 text-gray-600 dark:border-gray-500 dark:text-gray-400"
@@ -2045,7 +2045,7 @@ export default function Home() {
                                   {getFileIcon(doc.file_type)}
                                 </span>
                                 <div>
-                                  <p className="font-medium text-gray-800 dark:text-gray-200">{doc.file_name}</p>
+                                  <p className="font-medium text-foreground">{doc.file_name}</p>
                                   <p className="text-xs text-gray-500 dark:text-gray-400">
                                     {formatFileSize(doc.file_size)} ·{" "}
                                     {new Date(doc.created_at).toLocaleDateString()}
@@ -2073,7 +2073,7 @@ export default function Home() {
                               <div key={analysis.id} className="p-4 rounded-xl bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600">
                                 <div className="flex items-center justify-between mb-3">
                                   <div className="flex items-center gap-3">
-                                    <span className={`${isMobile ? "text-2xl" : "text-3xl"} font-bold text-gray-800 dark:text-gray-200`}>
+                                    <span className={`${isMobile ? "text-2xl" : "text-3xl"} font-bold text-foreground dark:text-gray-200`}>
                                       {parseFloat(analysis.total_score).toFixed(1)}
                                     </span>
                                     <span className="text-sm text-gray-500 dark:text-gray-400">总分</span>
@@ -2101,7 +2101,7 @@ export default function Home() {
                                   ].map((item) => (
                                     <div key={item.label} className="flex justify-between p-2 rounded-lg bg-white dark:bg-gray-600/50">
                                       <span className="text-gray-600 dark:text-gray-400">{item.label}</span>
-                                      <span className="font-medium text-gray-800 dark:text-gray-200">{parseFloat(String(item.score || 0)).toFixed(1)}<span className="text-gray-400 text-xs">/{item.max}</span></span>
+                                      <span className="font-medium text-foreground">{parseFloat(String(item.score || 0)).toFixed(1)}<span className="text-gray-400 text-xs">/{item.max}</span></span>
                                     </div>
                                   ))}
                                 </div>
@@ -2220,24 +2220,24 @@ export default function Home() {
                                 <div
                                   className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
                                     index === 0
-                                      ? "bg-yellow-100 text-yellow-600"
+                                      ? "bg-yellow-100 text-yellow-600 dark:bg-yellow-900/40 dark:text-yellow-400"
                                       : index === 1
-                                      ? "bg-gray-200 text-gray-600"
+                                      ? "bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
                                       : index === 2
-                                      ? "bg-orange-100 text-orange-600"
-                                      : "bg-gray-100 text-gray-500"
+                                      ? "bg-orange-100 text-orange-600 dark:bg-orange-900/40 dark:text-orange-400"
+                                      : "bg-muted text-muted-foreground"
                                   }`}
                                 >
                                   #{index + 1}
                                 </div>
                                 <div>
-                                  <p className="font-medium text-gray-800 dark:text-gray-200">
+                                  <p className="font-medium text-foreground">
                                     {analysis.projects?.groups?.name || "-"}
                                   </p>
                                 </div>
                               </div>
                               <div className="text-right">
-                                <p className={`${isMobile ? "text-xl" : "text-2xl"} font-bold text-gray-800`}>
+                                <p className={`${isMobile ? "text-xl" : "text-2xl"} font-bold text-foreground`}>
                                   {parseFloat(analysis.total_score).toFixed(1)}
                                 </p>
                               </div>
@@ -2798,8 +2798,8 @@ export default function Home() {
                             key={analysis.id}
                             className={`p-4 rounded-xl transition-all duration-300 animate-slide-in-right hover-lift ${
                               index < 3
-                                ? "bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200/50 shadow-md"
-                                : "bg-white/50 border border-emerald-100/50"
+                                ? "bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30 border-2 border-amber-200/50 dark:border-amber-800/50 shadow-md"
+                                : "bg-white/50 dark:bg-muted/50 border border-emerald-100/50 dark:border-border"
                             }`}
                             style={{ animationDelay: `${index * 50}ms` }}
                           >
@@ -2838,7 +2838,7 @@ export default function Home() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover-scale"
+                                  className="border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover-scale"
                                   onClick={() => viewAnalysisDetail(analysis)}
                                 >
                                   <Eye className="h-3 w-3 mr-1" />
@@ -3530,8 +3530,8 @@ export default function Home() {
                             key={analysis.id}
                             className={`p-4 rounded-xl transition-all duration-300 animate-slide-in-right hover-lift ${
                               index < 3
-                                ? "bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-200/50 shadow-md"
-                                : "bg-white/50 border border-emerald-100/50"
+                                ? "bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30 border-2 border-amber-200/50 dark:border-amber-800/50 shadow-md"
+                                : "bg-white/50 dark:bg-muted/50 border border-emerald-100/50 dark:border-border"
                             }`}
                             style={{ animationDelay: `${index * 50}ms` }}
                           >
@@ -3570,7 +3570,7 @@ export default function Home() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  className="border-emerald-200 text-emerald-700 hover:bg-emerald-50 hover-scale"
+                                  className="border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover-scale"
                                   onClick={() => viewAnalysisDetail(analysis)}
                                 >
                                   <Eye className="h-3 w-3 mr-1" />
@@ -3744,7 +3744,7 @@ export default function Home() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-gray-800 dark:text-gray-200">
+                            <span className="text-sm font-medium text-foreground">
                               {sender?.name as string || "未知"}
                             </span>
                             <Badge variant="outline" className="text-[9px] px-1 py-0 border-gray-300 dark:border-gray-500 text-gray-500 dark:text-gray-400">
@@ -3841,7 +3841,7 @@ export default function Home() {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-medium text-gray-800 dark:text-gray-200">
+                      <span className="font-medium text-foreground">
                         {sender?.name as string || "未知"}
                       </span>
                       <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-gray-300 dark:border-gray-500 text-gray-500 dark:text-gray-400">
@@ -4059,7 +4059,7 @@ export default function Home() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/60">
                   <span className="text-sm text-gray-500 dark:text-gray-400">姓名</span>
-                  <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{user.name}</span>
+                  <span className="text-sm font-medium text-foreground">{user.name}</span>
                 </div>
                 {user.role !== "admin" && (
                   <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/60">
@@ -4085,7 +4085,7 @@ export default function Home() {
                 {user.role === "student" && user.groups?.name && (
                   <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/60">
                     <span className="text-sm text-gray-500 dark:text-gray-400">小组</span>
-                    <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{user.groups.name}</span>
+                    <span className="text-sm font-medium text-foreground">{user.groups.name}</span>
                   </div>
                 )}
               </div>
