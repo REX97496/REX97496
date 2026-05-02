@@ -66,6 +66,8 @@ import {
   SunMoon,
   Star,
   BookOpen,
+  Lock,
+  LockOpen,
 } from "lucide-react";
 
 interface User {
@@ -244,6 +246,7 @@ export default function Home() {
   const [teacherTab, setTeacherTab] = useState("groups");
   const [studentTab, setStudentTab] = useState("projects");
   const [projectDocTab, setProjectDocTab] = useState<"opening" | "process" | "closing">("opening");
+  const [unlockingAnim, setUnlockingAnim] = useState<"process" | "closing" | null>(null);
   const [browseProjects, setBrowseProjects] = useState<Project[]>([]);
   const [browseSelectedProject, setBrowseSelectedProject] = useState<Project | null>(null);
   const [browseDocuments, setBrowseDocuments] = useState<Document[]>([]);
@@ -673,6 +676,14 @@ export default function Home() {
       if (data.success) {
         setUploadFile(null);
         fetchDocuments(selectedProject.id);
+        // 触发解锁动画
+        if (docType === "opening") {
+          setUnlockingAnim("process");
+          setTimeout(() => setUnlockingAnim(null), 1500);
+        } else if (docType === "process") {
+          setUnlockingAnim("closing");
+          setTimeout(() => setUnlockingAnim(null), 1500);
+        }
       } else {
         alert(data.error || "上传失败");
       }
@@ -2947,40 +2958,36 @@ export default function Home() {
                         const hasDocs = documents.some((d) => d.doc_type === tab.key);
                         const isOpeningUploaded = documents.some((d) => d.doc_type === "opening");
                         const isProcessUploaded = documents.some((d) => d.doc_type === "process");
-                        const isDisabled = tab.key === "process" ? !isOpeningUploaded : tab.key === "closing" ? !isProcessUploaded : false;
+                        const isLocked = tab.key === "process" ? !isOpeningUploaded : tab.key === "closing" ? !isProcessUploaded : false;
+                        const isUnlocking = unlockingAnim === tab.key;
                         return (
                           <button
                             key={tab.key}
-                            onClick={() => !isDisabled && setProjectDocTab(tab.key as "opening" | "process" | "closing")}
-                            disabled={isDisabled}
+                            onClick={() => !isLocked && setProjectDocTab(tab.key as "opening" | "process" | "closing")}
+                            disabled={isLocked}
                             className={`relative z-10 flex-1 flex items-center justify-center gap-1.5 ${isMobile ? "py-1.5 px-1 text-xs" : "py-2.5 px-3 text-sm"} font-medium rounded-lg transition-all duration-200 ${
                               projectDocTab === tab.key
                                 ? "text-white"
-                                : isDisabled
+                                : isLocked
                                   ? "text-muted-foreground/40 cursor-not-allowed"
                                   : "text-muted-foreground hover:text-foreground"
                             }`}
                           >
-                            <tab.icon className={`${isMobile ? "h-3.5 w-3.5" : "h-4 w-4"}`} />
+                            {isLocked ? (
+                              <Lock className={`${isMobile ? "h-3.5 w-3.5" : "h-4 w-4"} shrink-0`} />
+                            ) : isUnlocking ? (
+                              <LockOpen className={`${isMobile ? "h-3.5 w-3.5" : "h-4 w-4"} shrink-0 animate-unlock`} />
+                            ) : (
+                              <tab.icon className={`${isMobile ? "h-3.5 w-3.5" : "h-4 w-4"} shrink-0`} />
+                            )}
                             <span className="whitespace-nowrap">{tab.label}</span>
-                            {hasDocs && (
+                            {hasDocs && !isLocked && (
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                             )}
                           </button>
                         );
                       })}
                     </div>
-                    {/* 上传顺序提示 */}
-                    {projectDocTab === "process" && !documents.some((d) => d.doc_type === "opening") && (
-                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-2 text-center">
-                        请先上传开题报告后再上传过程性文件
-                      </p>
-                    )}
-                    {projectDocTab === "closing" && !documents.some((d) => d.doc_type === "process") && (
-                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-2 text-center">
-                        请先上传过程性文件后再上传结题报告
-                      </p>
-                    )}
                   </div>
 
                   {/* 当前类型的文件上传区 */}
