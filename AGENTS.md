@@ -79,8 +79,9 @@
 - 文档与项目关联
 
 ### 6. 智能分析
-- 四维度评分：科学性、分工合理性、准确性、创新性
-- 自动生成总分（加权平均）
+- 八维度评分：研究背景与意义(15分)、研究目的(10分)、研究方法与内容(15分)、可行性分析(10分)、研究计划与分工(10分)、预期成果(15分)、创新性(15分)、AI额外评估维度(15分)
+- 自动识别文档类型（研究方案/研究报告），使用对应评估量表
+- 自动生成总分（满分100分，各维度得分之和）
 - 详细分析内容和改进建议
 
 ### 7. 教师评论
@@ -225,14 +226,19 @@
 - id: UUID 主键
 - project_id: 关联项目
 - document_id: 关联文档
-- scientific_score: 科学性评分
-- division_score: 分工合理性评分
-- accuracy_score: 准确性评分
-- innovation_score: 创新性评分
-- total_score: 总分
+- background_score: 背景与意义评分(0-15)
+- objective_score: 研究目的评分(0-10)
+- method_score: 方法与内容评分(0-15)
+- feasibility_score: 可行性评分(0-10)
+- plan_score: 计划与分工评分(0-10)
+- result_score: 预期成果评分(0-15)
+- innovation_score: 创新性评分(0-15)
+- extra_score: AI额外评估维度评分(0-15)
+- total_score: 总分(0-100)
 - analysis_content: 详细分析
 - suggestions: 改进建议
 - created_at: 分析时间
+- (兼容旧字段: scientific_score, division_score, accuracy_score)
 
 ### comments 表
 - id: UUID 主键

@@ -3,38 +3,195 @@ import { LLMClient, Config, S3Storage } from "coze-coding-dev-sdk";
 import { getSupabaseClient } from "@/storage/database/supabase-client";
 import { extractTextFromDocument } from "@/lib/document-parser";
 
-// 分析维度配置
-const ANALYSIS_DIMENSIONS = [
+// 研究方案评估维度
+const RESEARCH_PLAN_DIMENSIONS = [
   {
-    key: "scientific_score",
-    name: "科学性",
-    description: "评估项目的科学理论基础、研究方法的科学性和逻辑性",
+    key: "background",
+    name: "研究背景与意义",
+    maxScore: 15,
+    subItems: [
+      { name: "问题来源清晰", score: 5, standard: "1=问题模糊；3=基本清楚；5=来源清晰、有依据", suggestion: "建议明确问题产生的具体情境" },
+      { name: "研究现状了解", score: 5, standard: "1=无现状分析；3=有提及但不够；5=现状梳理充分", suggestion: "建议补充文献或典型案例" },
+      { name: "研究意义实际", score: 5, standard: "1=无意义；3=意义笼统；5=意义具体、有实践价值", suggestion: "建议说明对文化/社会/学习的实际作用" },
+    ],
   },
   {
-    key: "division_score",
-    name: "小组分工",
-    description: "评估团队分工是否合理、任务分配是否均衡",
+    key: "objective",
+    name: "研究目的",
+    maxScore: 10,
+    subItems: [
+      { name: "目的明确具体", score: 5, standard: "1=目的模糊；3=较清楚但缺动词；5=动词开头、2-3条、可操作", suggestion: '建议用"了解…观察…探究…提出建议…"等动词' },
+      { name: "与研究主题匹配", score: 5, standard: "1=偏离主题；3=部分相关；5=紧密围绕河南/江南课题", suggestion: "建议聚焦当地饮食、习俗、文化等核心内容" },
+    ],
   },
   {
-    key: "accuracy_score",
-    name: "准确性",
-    description: "评估数据准确性、结论可靠性和引用正确性",
+    key: "method",
+    name: "研究方法与内容",
+    maxScore: 15,
+    subItems: [
+      { name: "方法选择合理", score: 5, standard: "1=方法不当；3=基本合理；5=方法恰当（如问卷、考察、文献）", suggestion: "建议说明为什么选择这些方法" },
+      { name: "实施步骤清晰", score: 5, standard: "1=无步骤；3=有框架但缺细节；5=步骤具体、可执行", suggestion: "建议补充时间、地点、对象、工具等" },
+      { name: "工具材料明确", score: 5, standard: "1=未列出；3=列出但不全；5=工具齐全、用途说明", suggestion: "建议列出记录表、测量工具、软件等" },
+    ],
   },
   {
-    key: "innovation_score",
+    key: "feasibility",
+    name: "可行性分析",
+    maxScore: 10,
+    subItems: [
+      { name: "人员/时间/场地/设备分析", score: 5, standard: "1=未分析；3=部分分析；5=全面分析并提应对策略", suggestion: "建议指出可能困难及解决办法" },
+      { name: "获得支持说明", score: 5, standard: "1=无说明；3=有提及；5=说明教师/专家/家长等支持", suggestion: "建议明确需要的帮助来源" },
+    ],
+  },
+  {
+    key: "plan",
+    name: "研究计划与分工",
+    maxScore: 10,
+    subItems: [
+      { name: "时间安排合理", score: 5, standard: "1=混乱；3=基本合理；5=具体到天/阶段", suggestion: "建议细化关键节点" },
+      { name: "人员分工明确", score: 5, standard: "1=无分工；3=有分工但不具体；5=任务到人、职责清晰", suggestion: "建议明确负责人与配合方式" },
+    ],
+  },
+  {
+    key: "result",
+    name: "预期成果",
+    maxScore: 10,
+    subItems: [
+      { name: "成果形式明确", score: 5, standard: "1=无预期；3=有但模糊；5=具体（报告/建议/设计等）", suggestion: "建议说明成果如何展示或使用" },
+      { name: "与研究目的一致", score: 5, standard: "1=不匹配；3=部分匹配；5=高度一致", suggestion: "建议调整成果形式以达成目标" },
+    ],
+  },
+  {
+    key: "innovation",
     name: "创新性",
-    description: "评估项目的创新点、新颖性和独特价值",
+    maxScore: 15,
+    subItems: [
+      { name: "选题或视角新颖", score: 5, standard: "1=常见；3=略有新意；5=独特视角（如比较、跨学科、新问题）", suggestion: "建议尝试对比两地或引入多学科" },
+      { name: "方法或思路有创意", score: 5, standard: "1=常规；3=有尝试；5=方法创新（如GIS、视频分析、设计实验）", suggestion: "建议引入技术工具或参与式方法" },
+      { name: "预期成果有亮点", score: 5, standard: "1=无亮点；3=一般；5=有独特产出（如文创、手册、建议书）", suggestion: "建议设计可视化或可传播的成果" },
+    ],
+  },
+  {
+    key: "extra",
+    name: "AI额外评估维度",
+    maxScore: 15,
+    subItems: [
+      { name: "主题契合河南/江南/西安", score: 5, standard: "1=偏离；3=部分相关；5=高度契合当地文化特色", suggestion: "建议聚焦具体饮食、习俗、遗址等" },
+      { name: "跨学科整合度", score: 5, standard: "1=单一学科；3=有整合意识；5=自然融合地理/历史/数学/艺术等", suggestion: "建议引入气候、历史背景、比例分析等" },
+      { name: "可执行性（初中生水平）", score: 5, standard: "1=不可行；3=基本可行；5=完全适合初中生能力", suggestion: "建议降低难度或明确辅助资源" },
+    ],
+  },
+];
+
+// 研究报告评估维度
+const RESEARCH_REPORT_DIMENSIONS = [
+  {
+    key: "background",
+    name: "结构与规范性",
+    maxScore: 15,
+    subItems: [
+      { name: "包含摘要、引言、方法、结果、分析、结论等", score: 5, standard: "1=结构混乱；3=基本完整；5=规范完整", suggestion: "建议补充缺失部分（如摘要、参考文献）" },
+      { name: "格式规范（标题、图表、引用）", score: 5, standard: "1=不规范；3=部分规范；5=格式统一、清晰", suggestion: "建议统一图表编号、引用格式" },
+      { name: "语言通顺、无错别字", score: 5, standard: "1=语病多；3=基本通顺；5=表达流畅", suggestion: "建议修改语病或术语" },
+    ],
+  },
+  {
+    key: "objective",
+    name: "数据与证据",
+    maxScore: 15,
+    subItems: [
+      { name: "数据真实、来源明确", score: 5, standard: "1=无来源；3=有来源但不详细；5=来源清晰可信", suggestion: "建议注明问卷、测量、观察等来源" },
+      { name: "图表清晰、标注完整", score: 5, standard: "1=无图表；3=图表但有缺漏；5=图表规范、可读性强", suggestion: "建议补充图题、坐标轴说明" },
+      { name: "证据支撑论点", score: 5, standard: "1=无证据；3=证据不足；5=证据充分、直接支持", suggestion: "建议补充原始数据或照片" },
+    ],
+  },
+  {
+    key: "method",
+    name: "分析与论证",
+    maxScore: 15,
+    subItems: [
+      { name: "分析有逻辑", score: 5, standard: "1=无逻辑；3=基本合理；5=层次清晰、因果明确", suggestion: "建议使用对比、分类、因果分析" },
+      { name: "结论有依据", score: 5, standard: "1=结论凭空；3=有部分依据；5=结论完全来自数据/观察", suggestion: "建议引用具体数据支持结论" },
+      { name: "深度与批判性", score: 5, standard: "1=表面描述；3=有简单分析；5=深入挖掘原因或矛盾", suggestion: "建议探讨问题背后的地理/历史因素" },
+    ],
+  },
+  {
+    key: "feasibility",
+    name: "结论与建议",
+    maxScore: 10,
+    subItems: [
+      { name: "结论与研究目的对应", score: 5, standard: "1=不对应；3=部分对应；5=一一对应", suggestion: "建议逐条回应研究目的" },
+      { name: "建议具体可行", score: 5, standard: "1=空泛；3=有建议但不具体；5=建议可操作、有针对性", suggestion: "建议给出可落地的措施" },
+    ],
+  },
+  {
+    key: "plan",
+    name: "研究价值",
+    maxScore: 10,
+    subItems: [
+      { name: "对当地文化/社会有启发", score: 5, standard: "1=无价值；3=有一定意义；5=有明显实践或文化价值", suggestion: "建议说明对园林保护、文旅规划等的参考作用" },
+      { name: "可推广性/借鉴性", score: 5, standard: "1=不可推广；3=部分可推广；5=对其他地区或课题有借鉴", suggestion: "建议提炼通用方法或模式" },
+    ],
+  },
+  {
+    key: "result",
+    name: "创新性",
+    maxScore: 15,
+    subItems: [
+      { name: "研究视角新颖", score: 5, standard: "1=常见；3=略有新意；5=独特（如声景、花窗数学、饮食GIS）", suggestion: "建议突出与以往研究的不同" },
+      { name: "方法或分析有创意", score: 5, standard: "1=常规；3=有尝试；5=方法创新（如建模、显微、分贝测量）", suggestion: "建议展示独特的数据处理或呈现方式" },
+      { name: "结论或建议有亮点", score: 5, standard: "1=无亮点；3=一般；5=有独特见解或创意设计方案", suggestion: "建议设计原创作品（如花窗、宣传册）" },
+    ],
+  },
+  {
+    key: "innovation",
+    name: "语言与表达",
+    maxScore: 5,
+    subItems: [
+      { name: "语言通顺、清晰", score: 5, standard: "1=语病多；3=基本通顺；5=表达专业、流畅", suggestion: "建议修改错别字、规范术语" },
+    ],
+  },
+  {
+    key: "extra",
+    name: "AI额外评估维度",
+    maxScore: 15,
+    subItems: [
+      { name: "主题契合河南/江南/西安", score: 5, standard: "1=偏离；3=部分相关；5=高度契合当地文化特色", suggestion: "建议聚焦具体案例（如拙政园、洛阳水席、兵马俑等）" },
+      { name: "跨学科整合成果", score: 5, standard: "1=单一学科；3=有整合；5=融合地理/历史/数学/艺术等", suggestion: "建议展示如何用多学科分析问题" },
+      { name: "成果呈现形式丰富", score: 5, standard: "1=纯文字；3=有图表；5=含照片、地图、设计图、二维码等", suggestion: "建议增加可视化或互动元素" },
+    ],
   },
 ];
 
 interface AnalysisResult {
-  scientific_score: number;
-  division_score: number;
-  accuracy_score: number;
+  background_score: number;
+  objective_score: number;
+  method_score: number;
+  feasibility_score: number;
+  plan_score: number;
+  result_score: number;
   innovation_score: number;
+  extra_score: number;
   total_score: number;
   analysis_content: string;
   suggestions: string;
+  document_type: string;
+}
+
+function buildDimensionPrompt(
+  dimensions: typeof RESEARCH_PLAN_DIMENSIONS
+): string {
+  return dimensions
+    .map(
+      (d) =>
+        `${d.name}（满分${d.maxScore}分）：\n${d.subItems
+          .map(
+            (s) =>
+              `  - ${s.name}（${s.score}分）：评分标准 ${s.standard}；AI建议输出：${s.suggestion}`
+          )
+          .join("\n")}`
+    )
+    .join("\n\n");
 }
 
 async function analyzeDocument(
@@ -44,23 +201,36 @@ async function analyzeDocument(
   const config = new Config();
   const client = new LLMClient(config);
 
-  const systemPrompt = `你是一位专业的项目评审专家，负责评估学术项目报告。请基于以下维度对项目进行评分和分析：
+  const planPrompt = buildDimensionPrompt(RESEARCH_PLAN_DIMENSIONS);
+  const reportPrompt = buildDimensionPrompt(RESEARCH_REPORT_DIMENSIONS);
 
-${ANALYSIS_DIMENSIONS.map((d) => `- ${d.name}: ${d.description}`).join("\n")}
+  const systemPrompt = `你是一位专业的项目评审专家，负责评估学生的研究项目文档。请先判断文档类型（"研究方案"或"研究报告"），然后使用对应的评估量表进行评分。
 
-评分标准：
-- 90-100分: 优秀，无明显问题
-- 80-89分: 良好，有少量可改进之处
-- 70-79分: 一般，存在一些问题需要改进
-- 60-69分: 较差，存在明显问题
-- 0-59分: 不合格，存在严重问题
+【研究方案评估量表】（满分100分）
+${planPrompt}
+
+【研究报告评估量表】（满分100分）
+${reportPrompt}
+
+评分要求：
+1. 先判断文档类型，选择对应的评估量表
+2. 每个二级指标按1-5分评分，乘以该维度权重得到维度得分
+3. 各维度得分相加得到总分（满分100分）
+4. 详细分析需涵盖每个维度的评价
+5. 改进建议需针对不足之处给出具体、可操作的建议
 
 请严格按照以下JSON格式输出分析结果（不要包含任何其他文字）：
 {
-  "scientific_score": <0-100的数字>,
-  "division_score": <0-100的数字>,
-  "accuracy_score": <0-100的数字>,
-  "innovation_score": <0-100的数字>,
+  "document_type": "<研究方案或研究报告>",
+  "background_score": <0-15的数字>,
+  "objective_score": <0-15的数字>,
+  "method_score": <0-15的数字>,
+  "feasibility_score": <0-10的数字>,
+  "plan_score": <0-10的数字>,
+  "result_score": <0-15的数字>,
+  "innovation_score": <0-15的数字>,
+  "extra_score": <0-15的数字>,
+  "total_score": <0-100的数字，各维度得分之和>,
   "analysis_content": "<详细的分析内容，包含各维度的具体评价>",
   "suggestions": "<改进建议，针对发现的问题提出具体可行的改进方案>"
 }`;
@@ -86,13 +256,32 @@ ${ANALYSIS_DIMENSIONS.map((d) => `- ${d.name}: ${d.description}`).join("\n")}
 
   const result = JSON.parse(jsonMatch[0]);
 
-  // 计算总分（加权平均）
-  const weights = [0.3, 0.2, 0.3, 0.2]; // 科学性30%，分工20%，准确性30%，创新性20%
-  result.total_score =
-    result.scientific_score * weights[0] +
-    result.division_score * weights[1] +
-    result.accuracy_score * weights[2] +
-    result.innovation_score * weights[3];
+  // 计算总分（各维度得分之和）
+  const dimensions = [
+    "background_score",
+    "objective_score",
+    "method_score",
+    "feasibility_score",
+    "plan_score",
+    "result_score",
+    "innovation_score",
+    "extra_score",
+  ];
+  result.total_score = dimensions.reduce(
+    (sum: number, key: string) => sum + (Number(result[key]) || 0),
+    0
+  );
+
+  // 确保所有分数字段存在
+  dimensions.forEach((key) => {
+    if (typeof result[key] !== "number") {
+      result[key] = 0;
+    }
+  });
+
+  if (!result.document_type) {
+    result.document_type = "研究方案";
+  }
 
   return result;
 }
@@ -140,10 +329,22 @@ export async function POST(request: NextRequest) {
     const fileBuffer = await storage.readFile({ fileKey: doc.file_key });
 
     // 根据文件类型提取文本内容
-    const fileContent = await extractTextFromDocument(fileBuffer, doc.file_type, doc.file_name);
+    const fileContent = await extractTextFromDocument(
+      fileBuffer,
+      doc.file_type,
+      doc.file_name
+    );
 
     // 进行AI分析
     const analysisResult = await analyzeDocument(fileContent, doc.file_name);
+
+    // 兼容旧字段：将新维度分数映射到旧字段
+    const compatResult = {
+      ...analysisResult,
+      scientific_score: analysisResult.background_score,
+      division_score: analysisResult.plan_score,
+      accuracy_score: analysisResult.method_score,
+    };
 
     // 保存分析结果
     const { data: analysis, error: analysisError } = await client
@@ -151,7 +352,7 @@ export async function POST(request: NextRequest) {
       .insert({
         project_id: projectId,
         document_id: documentId,
-        ...analysisResult,
+        ...compatResult,
       })
       .select()
       .single();

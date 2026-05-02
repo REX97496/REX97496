@@ -123,10 +123,17 @@ interface Analysis {
   id: string;
   project_id: string;
   document_id: string;
+  background_score: string;
+  objective_score: string;
+  method_score: string;
+  feasibility_score: string;
+  plan_score: string;
+  result_score: string;
+  innovation_score: string;
+  extra_score: string;
   scientific_score: string;
   division_score: string;
   accuracy_score: string;
-  innovation_score: string;
   total_score: string;
   analysis_content: string;
   suggestions: string;
@@ -2094,16 +2101,20 @@ export default function Home() {
                                     查看详情
                                   </Button>
                                 </div>
-                                <div className="grid grid-cols-2 gap-2">
+                                <div className="grid grid-cols-4 gap-2">
                                   {[
-                                    { label: "科学性", score: analysis.scientific_score },
-                                    { label: "分工合理性", score: analysis.division_score },
-                                    { label: "准确性", score: analysis.accuracy_score },
-                                    { label: "创新性", score: analysis.innovation_score },
+                                    { label: "背景与意义", score: analysis.background_score || analysis.scientific_score, max: 15 },
+                                    { label: "研究目的", score: analysis.objective_score || 0, max: 10 },
+                                    { label: "方法与内容", score: analysis.method_score || analysis.accuracy_score, max: 15 },
+                                    { label: "可行性", score: analysis.feasibility_score || 0, max: 10 },
+                                    { label: "计划与分工", score: analysis.plan_score || analysis.division_score, max: 10 },
+                                    { label: "预期成果", score: analysis.result_score || 0, max: 15 },
+                                    { label: "创新性", score: analysis.innovation_score, max: 15 },
+                                    { label: "额外评估", score: analysis.extra_score || 0, max: 15 },
                                   ].map((item) => (
                                     <div key={item.label} className="flex justify-between p-2 rounded-lg bg-white dark:bg-gray-600/50">
                                       <span className="text-gray-600 dark:text-gray-400">{item.label}</span>
-                                      <span className="font-medium text-gray-800 dark:text-gray-200">{parseFloat(item.score).toFixed(1)}</span>
+                                      <span className="font-medium text-gray-800 dark:text-gray-200">{parseFloat(String(item.score || 0)).toFixed(1)}<span className="text-gray-400 text-xs">/{item.max}</span></span>
                                     </div>
                                   ))}
                                 </div>
@@ -2742,17 +2753,21 @@ export default function Home() {
                                     查看详情
                                   </Button>
                                 </div>
-                                <div className="grid grid-cols-2 gap-2">
+                                <div className="grid grid-cols-4 gap-2">
                                   {[
-                                    { label: "科学性", score: analysis.scientific_score },
-                                    { label: "分工合理性", score: analysis.division_score },
-                                    { label: "准确性", score: analysis.accuracy_score },
+                                    { label: "背景与意义", score: analysis.background_score || analysis.scientific_score },
+                                    { label: "研究目的", score: analysis.objective_score || 0 },
+                                    { label: "方法与内容", score: analysis.method_score || analysis.accuracy_score },
+                                    { label: "可行性", score: analysis.feasibility_score || 0 },
+                                    { label: "计划与分工", score: analysis.plan_score || analysis.division_score },
+                                    { label: "预期成果", score: analysis.result_score || 0 },
                                     { label: "创新性", score: analysis.innovation_score },
+                                    { label: "额外评估", score: analysis.extra_score || 0 },
                                   ].map((item) => (
                                     <div key={item.label} className="flex items-center justify-between text-sm">
                                       <span className="text-gray-600 dark:text-gray-400">{item.label}</span>
-                                      <span className={`font-medium ${getScoreColor(parseFloat(item.score))}`}>
-                                        {parseFloat(item.score).toFixed(1)}
+                                      <span className={`font-medium ${getScoreColor(parseFloat(String(item.score || 0)))}`}>
+                                        {parseFloat(String(item.score || 0)).toFixed(1)}
                                       </span>
                                     </div>
                                   ))}
@@ -3262,17 +3277,21 @@ export default function Home() {
                                         查看详情
                                       </Button>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-2">
+                                    <div className="grid grid-cols-4 gap-2">
                                       {[
-                                        { label: "科学性", score: analysis.scientific_score },
-                                        { label: "分工合理性", score: analysis.division_score },
-                                        { label: "准确性", score: analysis.accuracy_score },
+                                        { label: "背景与意义", score: analysis.background_score || analysis.scientific_score },
+                                        { label: "研究目的", score: analysis.objective_score || 0 },
+                                        { label: "方法与内容", score: analysis.method_score || analysis.accuracy_score },
+                                        { label: "可行性", score: analysis.feasibility_score || 0 },
+                                        { label: "计划与分工", score: analysis.plan_score || analysis.division_score },
+                                        { label: "预期成果", score: analysis.result_score || 0 },
                                         { label: "创新性", score: analysis.innovation_score },
+                                        { label: "额外评估", score: analysis.extra_score || 0 },
                                       ].map((item) => (
                                         <div key={item.label} className="flex items-center justify-between text-sm">
                                           <span className="text-gray-600 dark:text-gray-400">{item.label}</span>
-                                          <span className={`font-medium ${getScoreColor(parseFloat(item.score))}`}>
-                                            {parseFloat(item.score).toFixed(1)}
+                                          <span className={`font-medium ${getScoreColor(parseFloat(String(item.score || 0)))}`}>
+                                            {parseFloat(String(item.score || 0)).toFixed(1)}
                                           </span>
                                         </div>
                                       ))}
@@ -3464,17 +3483,21 @@ export default function Home() {
                                         查看详情
                                       </Button>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-2">
+                                    <div className="grid grid-cols-4 gap-2">
                                       {[
-                                        { label: "科学性", score: analysis.scientific_score },
-                                        { label: "分工合理性", score: analysis.division_score },
-                                        { label: "准确性", score: analysis.accuracy_score },
+                                        { label: "背景与意义", score: analysis.background_score || analysis.scientific_score },
+                                        { label: "研究目的", score: analysis.objective_score || 0 },
+                                        { label: "方法与内容", score: analysis.method_score || analysis.accuracy_score },
+                                        { label: "可行性", score: analysis.feasibility_score || 0 },
+                                        { label: "计划与分工", score: analysis.plan_score || analysis.division_score },
+                                        { label: "预期成果", score: analysis.result_score || 0 },
                                         { label: "创新性", score: analysis.innovation_score },
+                                        { label: "额外评估", score: analysis.extra_score || 0 },
                                       ].map((item) => (
                                         <div key={item.label} className="flex items-center justify-between text-sm">
                                           <span className="text-gray-600 dark:text-gray-400">{item.label}</span>
-                                          <span className={`font-medium ${getScoreColor(parseFloat(item.score))}`}>
-                                            {parseFloat(item.score).toFixed(1)}
+                                          <span className={`font-medium ${getScoreColor(parseFloat(String(item.score || 0)))}`}>
+                                            {parseFloat(String(item.score || 0)).toFixed(1)}
                                           </span>
                                         </div>
                                       ))}
@@ -3717,22 +3740,14 @@ export default function Home() {
 
               <div className={`grid ${isMobile ? "grid-cols-2" : "grid-cols-4"} gap-3`}>
                 {[
-                  {
-                    label: "科学性",
-                    score: selectedAnalysis.scientific_score,
-                    icon: "🔬",
-                  },
-                  {
-                    label: "分工合理性",
-                    score: selectedAnalysis.division_score,
-                    icon: "👥",
-                  },
-                  { label: "准确性", score: selectedAnalysis.accuracy_score, icon: "🎯" },
-                  {
-                    label: "创新性",
-                    score: selectedAnalysis.innovation_score,
-                    icon: "💡",
-                  },
+                  { label: "背景与意义", score: selectedAnalysis.background_score || selectedAnalysis.scientific_score, icon: "📋", max: 15 },
+                  { label: "研究目的", score: selectedAnalysis.objective_score || 0, icon: "🎯", max: 10 },
+                  { label: "方法与内容", score: selectedAnalysis.method_score || selectedAnalysis.accuracy_score, icon: "🔬", max: 15 },
+                  { label: "可行性", score: selectedAnalysis.feasibility_score || 0, icon: "📊", max: 10 },
+                  { label: "计划与分工", score: selectedAnalysis.plan_score || selectedAnalysis.division_score, icon: "👥", max: 10 },
+                  { label: "预期成果", score: selectedAnalysis.result_score || 0, icon: "🏆", max: 15 },
+                  { label: "创新性", score: selectedAnalysis.innovation_score, icon: "💡", max: 15 },
+                  { label: "额外评估", score: selectedAnalysis.extra_score || 0, icon: "🤖", max: 15 },
                 ].map((item) => (
                   <Card key={item.label} className="card-gradient shadow-md hover-lift">
                     <CardContent className="pt-4 text-center">
@@ -3742,10 +3757,11 @@ export default function Home() {
                       </div>
                       <div
                         className={`font-bold text-xl mt-1 ${getScoreColor(
-                          parseFloat(item.score)
+                          parseFloat(String(item.score || 0))
                         )}`}
                       >
-                        {parseFloat(item.score).toFixed(1)}
+                        {parseFloat(String(item.score || 0)).toFixed(1)}
+                        <span className="text-xs text-muted-foreground font-normal">/{item.max}</span>
                       </div>
                     </CardContent>
                   </Card>
