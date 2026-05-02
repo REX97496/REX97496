@@ -338,9 +338,10 @@ export async function POST(request: NextRequest) {
     // 进行AI分析
     const analysisResult = await analyzeDocument(fileContent, doc.file_name);
 
-    // 兼容旧字段：将新维度分数映射到旧字段
+    // 兼容旧字段：将新维度分数映射到旧字段，移除表里没有的 document_type 字段
+    const { document_type: _dt, ...restResult } = analysisResult;
     const compatResult = {
-      ...analysisResult,
+      ...restResult,
       scientific_score: analysisResult.background_score,
       division_score: analysisResult.plan_score,
       accuracy_score: analysisResult.method_score,
