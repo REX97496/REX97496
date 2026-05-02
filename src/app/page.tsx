@@ -65,6 +65,7 @@ import {
   Route,
   SunMoon,
   Star,
+  BookOpen,
 } from "lucide-react";
 
 interface User {
@@ -116,6 +117,7 @@ interface Document {
   file_key: string;
   file_type: string;
   file_size: number;
+  doc_type?: string;
   created_at: string;
 }
 
@@ -241,6 +243,7 @@ export default function Home() {
   const [adminTab, setAdminTab] = useState("users");
   const [teacherTab, setTeacherTab] = useState("groups");
   const [studentTab, setStudentTab] = useState("projects");
+  const [projectDocTab, setProjectDocTab] = useState<"opening" | "process" | "closing">("opening");
   const [browseProjects, setBrowseProjects] = useState<Project[]>([]);
   const [browseSelectedProject, setBrowseSelectedProject] = useState<Project | null>(null);
   const [browseDocuments, setBrowseDocuments] = useState<Document[]>([]);
@@ -649,7 +652,7 @@ export default function Home() {
   // 删除项目
 
   // 上传文件
-  const uploadDocument = async () => {
+  const uploadDocument = async (docType?: string) => {
     if (!uploadFile || !selectedProject || !user) return;
 
     setUploading(true);
@@ -658,6 +661,9 @@ export default function Home() {
       formData.append("file", uploadFile);
       formData.append("projectId", selectedProject.id);
       formData.append("uploadedBy", user.id);
+      if (docType) {
+        formData.append("docType", docType);
+      }
 
       const res = await fetch("/api/documents/upload", {
         method: "POST",
@@ -679,7 +685,7 @@ export default function Home() {
   };
 
   // 分析文档
-  const analyzeDocument = async (documentId: string) => {
+  const analyzeDocument = async (documentId: string, docType?: string) => {
     if (!selectedProject || !user) return;
 
     setAnalyzing(true);
@@ -690,6 +696,7 @@ export default function Home() {
         body: JSON.stringify({
           projectId: selectedProject.id,
           documentId,
+          ...(docType ? { docType } : {}),
         }),
       });
       const data = await res.json();
@@ -2920,21 +2927,78 @@ export default function Home() {
                     </Badge>
                   </div>
 
-                  {/* 文件上传 + 文档列表 */}
+                  {/* 三段滑动栏：开题报告 / 过程性文件 / 结题报告 */}
+                  <div className="relative">
+                    <div className={`flex ${isMobile ? "p-0.5 gap-0.5" : "p-1.5 gap-2"} bg-muted/50 rounded-xl`}>
+                      <div
+                        className="absolute top-0 bottom-0 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-lg shadow-md transition-all duration-300 ease-out"
+                        style={{
+                          width: `calc((100% - ${isMobile ? "2px" : "12px"}) / 3)`,
+                          left: `${["opening", "process", "closing"].indexOf(projectDocTab) * 33.333}%`,
+                          top: isMobile ? "2px" : "6px",
+                          height: `calc(100% - ${isMobile ? "4px" : "12px"})`,
+                        }}
+                      />
+                      {[
+                        { key: "opening", label: "开题报告", icon: FileText },
+                        { key: "process", label: "过程性文件", icon: FolderOpen },
+                        { key: "closing", label: "结题报告", icon: BookOpen },
+                      ].map((tab) => {
+                        const hasDocs = documents.some((d) => d.doc_type === tab.key);
+                        const isOpeningUploaded = documents.some((d) => d.doc_type === "opening");
+                        const isProcessUploaded = documents.some((d) => d.doc_type === "process");
+                        const isDisabled = tab.key === "process" ? !isOpeningUploaded : tab.key === "closing" ? !isProcessUploaded : false;
+                        return (
+                          <button
+                            key={tab.key}
+                            onClick={() => !isDisabled && setProjectDocTab(tab.key as "opening" | "process" | "closing")}
+                            disabled={isDisabled}
+                            className={`relative z-10 flex-1 flex items-center justify-center gap-1.5 ${isMobile ? "py-1.5 px-1 text-xs" : "py-2.5 px-3 text-sm"} font-medium rounded-lg transition-all duration-200 ${
+                              projectDocTab === tab.key
+                                ? "text-white"
+                                : isDisabled
+                                  ? "text-muted-foreground/40 cursor-not-allowed"
+                                  : "text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            <tab.icon className={`${isMobile ? "h-3.5 w-3.5" : "h-4 w-4"}`} />
+                            <span className="whitespace-nowrap">{tab.label}</span>
+                            {hasDocs && (
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {/* 上传顺序提示 */}
+                    {projectDocTab === "process" && !documents.some((d) => d.doc_type === "opening") && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-2 text-center">
+                        请先上传开题报告后再上传过程性文件
+                      </p>
+                    )}
+                    {projectDocTab === "closing" && !documents.some((d) => d.doc_type === "process") && (
+                      <p className="text-xs text-amber-600 dark:text-amber-400 mt-2 text-center">
+                        请先上传过程性文件后再上传结题报告
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 当前类型的文件上传区 */}
                   <Card className="card-gradient shadow-lg border-0">
                     <CardContent className="pt-6 space-y-4">
                       <div className={`border-2 border-dashed border-emerald-200 rounded-xl ${isMobile ? "p-4" : "p-6"} bg-gradient-to-br from-emerald-50/50 to-teal-50/50 hover:border-emerald-400 transition-colors duration-300`}>
                         <div className="flex items-center gap-4">
                           <Input
                             type="file"
-                            accept=".pdf,.doc,.docx,.ppt,.pptx"
+                            accept={projectDocTab === "process" ? ".pdf,.doc,.docx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.webp,.mp4,.mov,.avi" : ".pdf,.doc,.docx,.ppt,.pptx"}
+                            multiple={projectDocTab === "process"}
                             onChange={(e) =>
                               setUploadFile(e.target.files?.[0] || null)
                             }
                             className="flex-1 bg-white/50"
                           />
                           <Button
-                            onClick={uploadDocument}
+                            onClick={() => uploadDocument(projectDocTab)}
                             disabled={!uploadFile || uploading}
                             className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300"
                           >
@@ -2947,70 +3011,101 @@ export default function Home() {
                           </Button>
                         </div>
                         <p className="text-xs text-muted-foreground mt-2 text-center">
-                          支持 PDF, DOC, DOCX, PPT, PPTX 格式，最大 50MB
+                          {projectDocTab === "process"
+                            ? "支持 PDF, DOC, DOCX, PPT, PPTX, JPG, PNG, GIF, WebP, MP4, MOV, AVI 格式，可上传多个文件，最大 50MB"
+                            : "支持 PDF, DOC, DOCX, PPT, PPTX 格式，最大 50MB"}
                         </p>
                       </div>
 
+                      {/* 当前类型的已上传文档 */}
                       <div>
                         <h4 className="font-medium mb-3 flex items-center gap-2 text-emerald-700">
-                          <FileText className="h-4 w-4" />
-                          已上传文档
+                          {projectDocTab === "opening" ? <FileText className="h-4 w-4" /> : projectDocTab === "process" ? <FolderOpen className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}
+                          {projectDocTab === "opening" ? "开题报告" : projectDocTab === "process" ? "过程性文件" : "结题报告"}
                         </h4>
-                        {documents.length === 0 ? (
-                          <p className="text-sm text-muted-foreground text-center py-8 bg-white/30 rounded-xl">
-                            暂无文档，请上传
-                          </p>
-                        ) : (
-                          <div className="space-y-2">
-                            {documents.map((doc, index) => (
-                              <div
-                                key={doc.id}
-                                className="flex items-center justify-between p-3 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 hover:shadow-md transition-all duration-300 animate-slide-in-right cursor-pointer"
-                                style={{ animationDelay: `${index * 50}ms` }}
-                                onDoubleClick={() => openDocument(doc)}
-                                title="双击打开文档"
-                              >
-                                <div className="flex items-center gap-3 flex-1 min-w-0">
-                                  <span className="text-2xl">
-                                    {getFileIcon(doc.file_type)}
-                                  </span>
-                                  <div className="flex-1 min-w-0">
-                                    <p className="font-medium truncate">
-                                      {doc.file_name}
-                                    </p>
-                                    <p className="text-xs text-muted-foreground">
-                                      {formatFileSize(doc.file_size)} ·{" "}
-                                      {new Date(doc.created_at).toLocaleDateString()}
-                                    </p>
+                        {(() => {
+                          const filteredDocs = documents.filter((d) => d.doc_type === projectDocTab);
+                          if (filteredDocs.length === 0) {
+                            return (
+                              <p className="text-sm text-muted-foreground text-center py-8 bg-white/30 rounded-xl">
+                                暂无{projectDocTab === "opening" ? "开题报告" : projectDocTab === "process" ? "过程性文件" : "结题报告"}，请上传
+                              </p>
+                            );
+                          }
+                          return (
+                            <div className="space-y-2">
+                              {filteredDocs.map((doc, index) => (
+                                <div
+                                  key={doc.id}
+                                  className="flex items-center justify-between p-3 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 hover:shadow-md transition-all duration-300 animate-slide-in-right cursor-pointer"
+                                  style={{ animationDelay: `${index * 50}ms` }}
+                                  onDoubleClick={() => openDocument(doc)}
+                                  title="双击打开文档"
+                                >
+                                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                                    <span className="text-2xl">
+                                      {getFileIcon(doc.file_type)}
+                                    </span>
+                                    <div className="flex-1 min-w-0">
+                                      <p className="font-medium truncate">
+                                        {doc.file_name}
+                                      </p>
+                                      <p className="text-xs text-muted-foreground">
+                                        {formatFileSize(doc.file_size)} ·{" "}
+                                        {new Date(doc.created_at).toLocaleDateString()}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    {projectDocTab === "process" ? (
+                                      <></>
+                                    ) : (
+                                      <Button
+                                        size="sm"
+                                        className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-md hover:shadow-emerald-500/20 transition-all duration-300 hover:scale-105"
+                                        onClick={() => analyzeDocument(doc.id, projectDocTab)}
+                                        disabled={analyzing}
+                                      >
+                                        {analyzing ? (
+                                          <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                                        ) : (
+                                          <Sparkles className="h-3 w-3 mr-1" />
+                                        )}
+                                        分析
+                                      </Button>
+                                    )}
+                                    <Button
+                                      size="sm"
+                                      variant="ghost"
+                                      className="text-red-400 hover:text-red-500 hover:bg-red-50 hover-scale"
+                                      onClick={() => deleteDocument(doc.id)}
+                                    >
+                                      <Trash2 className="h-3 w-3" />
+                                    </Button>
                                   </div>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                  <Button
-                                    size="sm"
-                                    className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-md hover:shadow-emerald-500/20 transition-all duration-300 hover:scale-105"
-                                    onClick={() => analyzeDocument(doc.id)}
-                                    disabled={analyzing}
-                                  >
-                                    {analyzing ? (
-                                      <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                                    ) : (
-                                      <Sparkles className="h-3 w-3 mr-1" />
-                                    )}
-                                    分析
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="ghost"
-                                    className="text-red-400 hover:text-red-500 hover:bg-red-50 hover-scale"
-                                    onClick={() => deleteDocument(doc.id)}
-                                  >
-                                    <Trash2 className="h-3 w-3" />
-                                  </Button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                              ))}
+                              {/* 过程性文件：统一分析按钮 */}
+                              {projectDocTab === "process" && filteredDocs.length > 0 && (
+                                <Button
+                                  className="w-full btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-md mt-3"
+                                  onClick={() => {
+                                    const docIds = filteredDocs.map((d) => d.id);
+                                    analyzeDocument(docIds.join(","), "process");
+                                  }}
+                                  disabled={analyzing}
+                                >
+                                  {analyzing ? (
+                                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                  ) : (
+                                    <Sparkles className="h-4 w-4 mr-2" />
+                                  )}
+                                  AI 统一分析所有过程性文件
+                                </Button>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                     </CardContent>
                   </Card>
