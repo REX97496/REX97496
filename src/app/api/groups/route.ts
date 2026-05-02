@@ -133,6 +133,25 @@ export async function POST(request: NextRequest) {
       throw new Error(`创建小组失败: ${error.message}`);
     }
 
+    // 自动为小组创建同名项目
+    if (data) {
+      const { error: projectError } = await client
+        .from("projects")
+        .insert({
+          name: data.name,
+          description: description || null,
+          group_id: data.id,
+          created_by: createdBy,
+          route: route || null,
+          status: "pending",
+        });
+
+      if (projectError) {
+        console.error("自动创建项目失败:", projectError.message);
+        // 不阻止小组创建，仅记录错误
+      }
+    }
+
     return NextResponse.json({ group: data });
   } catch (error) {
     console.error("创建小组失败:", error);

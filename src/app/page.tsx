@@ -64,6 +64,7 @@ import {
   X,
   Route,
   SunMoon,
+  Star,
 } from "lucide-react";
 
 interface User {
@@ -2896,413 +2897,304 @@ export default function Home() {
 
             {/* 我的项目 - 学生视图 */}
             <TabsContent value="projects" className="space-y-4 animate-fade-in-up">
-              <div className="flex justify-between items-center">
-                <h2 className="text-lg font-medium">我的项目</h2>
-                <Dialog
-                  open={createProjectDialogOpen}
-                  onOpenChange={setCreateProjectDialogOpen}
-                >
-                  <DialogTrigger asChild>
-                    <Button
-                      className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300 btn-ripple"
-                      disabled={projects.length > 0}
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      新建项目
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="glass animate-scale-in">
-                    <DialogHeader>
-                      <DialogTitle className="text-xl bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent">
-                        新建项目
-                      </DialogTitle>
-                    </DialogHeader>
-                    {projects.length > 0 && (
-                      <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50 text-amber-700 dark:text-amber-400 text-sm">
-                        您的小组已有项目，一个小组只能创建一个项目。如需修改，请删除现有项目后重新创建。
-                      </div>
-                    )}
-                    <div className="space-y-4 py-4">
-                      <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700/50 text-emerald-700 dark:text-emerald-400 text-sm">
-                        项目将以您的小组名称自动命名
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="text-emerald-700">项目描述</Label>
-                        <Textarea
-                          value={newProject.description}
-                          onChange={(e) =>
-                            setNewProject({
-                              ...newProject,
-                              description: e.target.value,
-                            })
-                          }
-                          placeholder="请输入项目描述（可选）"
-                          className="border-emerald-200 focus:border-emerald-400"
-                        />
-                      </div>
-                    </div>
-                    <DialogFooter>
-                      <Button
-                        onClick={createProject}
-                        className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
-                      >
-                        创建
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-              </div>
+              {selectedProject ? (
+                <>
+                  {/* 项目标题 */}
+                  <div className="flex items-center gap-3">
+                    <Zap className="h-5 w-5 text-emerald-600" />
+                    <h2 className="text-lg font-medium">{selectedProject.groups?.name || "我的项目"}</h2>
+                    <Badge variant="outline" className="border-emerald-200 text-emerald-700">
+                      {getStatusIcon(selectedProject.status)}
+                    </Badge>
+                  </div>
 
-              <div className={`grid ${isMobile ? "grid-cols-1" : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"} gap-4`}>
-                {/* 项目列表 */}
-                <Card className="lg:col-span-1 card-gradient shadow-lg border-0">
-                  <CardHeader>
-                    <CardTitle className="text-lg">项目列表</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {loading ? (
-                      <div className="flex items-center justify-center py-8">
-                        <Loader2 className="h-6 w-6 animate-spin text-emerald-500" />
-                      </div>
-                    ) : projects.length === 0 ? (
-                      <div className="text-center py-8 text-muted-foreground">
-                        <FolderOpen className="h-12 w-12 mx-auto mb-3 opacity-30" />
-                        <p>暂无项目，请先创建</p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {projects.map((project, index) => (
-                          <div
-                            key={project.id}
-                            className={`relative p-3 rounded-xl transition-all duration-300 animate-slide-in-right card-shine ${
-                              selectedProject?.id === project.id
-                                ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/30"
-                                : "bg-white/50 hover:bg-white/80 border border-emerald-100/50 hover:shadow-md"
-                            }`}
-                            style={{ animationDelay: `${index * 50}ms` }}
+                  {/* 文件上传 + 文档列表 */}
+                  <Card className="card-gradient shadow-lg border-0">
+                    <CardContent className="pt-6 space-y-4">
+                      <div className={`border-2 border-dashed border-emerald-200 rounded-xl ${isMobile ? "p-4" : "p-6"} bg-gradient-to-br from-emerald-50/50 to-teal-50/50 hover:border-emerald-400 transition-colors duration-300`}>
+                        <div className="flex items-center gap-4">
+                          <Input
+                            type="file"
+                            accept=".pdf,.doc,.docx,.ppt,.pptx"
+                            onChange={(e) =>
+                              setUploadFile(e.target.files?.[0] || null)
+                            }
+                            className="flex-1 bg-white/50"
+                          />
+                          <Button
+                            onClick={uploadDocument}
+                            disabled={!uploadFile || uploading}
+                            className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300"
                           >
-                            <div
-                              className="cursor-pointer flex items-start justify-between"
-                              onClick={() => selectProject(project)}
-                            >
-                              <div className="flex-1 min-w-0">
-                                <div className="font-medium break-words flex items-center gap-2">
-                                  {project.groups?.name || "未知小组"}
-                                  <Badge
-                                    variant={
-                                      selectedProject?.id === project.id
-                                        ? "secondary"
-                                        : "outline"
-                                    }
-                                    className={`text-xs ${
-                                      selectedProject?.id === project.id
-                                        ? "bg-white/20 text-white border-white/30"
-                                        : "border-emerald-200 text-emerald-700"
-                                    }`}
+                            {uploading ? (
+                              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                            ) : (
+                              <Upload className="h-4 w-4 mr-2" />
+                            )}
+                            上传
+                          </Button>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-2 text-center">
+                          支持 PDF, DOC, DOCX, PPT, PPTX 格式，最大 50MB
+                        </p>
+                      </div>
+
+                      <div>
+                        <h4 className="font-medium mb-3 flex items-center gap-2 text-emerald-700">
+                          <FileText className="h-4 w-4" />
+                          已上传文档
+                        </h4>
+                        {documents.length === 0 ? (
+                          <p className="text-sm text-muted-foreground text-center py-8 bg-white/30 rounded-xl">
+                            暂无文档，请上传
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {documents.map((doc, index) => (
+                              <div
+                                key={doc.id}
+                                className="flex items-center justify-between p-3 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 hover:shadow-md transition-all duration-300 animate-slide-in-right cursor-pointer"
+                                style={{ animationDelay: `${index * 50}ms` }}
+                                onDoubleClick={() => openDocument(doc)}
+                                title="双击打开文档"
+                              >
+                                <div className="flex items-center gap-3 flex-1 min-w-0">
+                                  <span className="text-2xl">
+                                    {getFileIcon(doc.file_type)}
+                                  </span>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="font-medium truncate">
+                                      {doc.file_name}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                      {formatFileSize(doc.file_size)} ·{" "}
+                                      {new Date(doc.created_at).toLocaleDateString()}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    size="sm"
+                                    className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-md hover:shadow-emerald-500/20 transition-all duration-300 hover:scale-105"
+                                    onClick={() => analyzeDocument(doc.id)}
+                                    disabled={analyzing}
                                   >
-                                    {getStatusIcon(project.status)}
-                                  </Badge>
+                                    {analyzing ? (
+                                      <Loader2 className="h-3 w-3 animate-spin mr-1" />
+                                    ) : (
+                                      <Sparkles className="h-3 w-3 mr-1" />
+                                    )}
+                                    分析
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="text-red-400 hover:text-red-500 hover:bg-red-50 hover-scale"
+                                    onClick={() => deleteDocument(doc.id)}
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </Button>
                                 </div>
                               </div>
-                            </div>
-                            <div className="flex items-center justify-between mt-2 pt-2 border-t border-emerald-100/30 dark:border-emerald-800/30">
-                              {/* 点赞按钮 */}
-                              <div
-                                role="button"
-                                tabIndex={0}
-                                onClick={() => toggleLike(project.id)}
-                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(project.id); } }}
-                                className={`group flex items-center gap-1 px-2.5 py-1 rounded-full text-xs transition-all duration-300 hover:shadow-md select-none cursor-pointer ${
-                                  selectedProject?.id === project.id
-                                    ? likesMap[project.id]?.liked
-                                      ? "bg-white/30 text-red-300 shadow-sm"
-                                      : "bg-white/10 text-white/70 hover:text-red-300"
-                                    : likesMap[project.id]?.liked
-                                    ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm shadow-red-200/60 dark:shadow-red-900/50"
-                                    : "bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
-                                }`}
-                              >
-                                <Heart
-                                  className={`h-3.5 w-3.5 transition-all duration-300 ${
-                                    selectedProject?.id === project.id
-                                      ? likesMap[project.id]?.liked
-                                        ? "fill-current text-red-300"
-                                        : "text-white/70 group-hover:text-red-300 group-hover:scale-110"
-                                      : likesMap[project.id]?.liked
-                                      ? "fill-current text-red-500 dark:text-red-400"
-                                      : "text-gray-400 dark:text-gray-500 group-hover:text-red-400 group-hover:scale-110"
-                                  }`}
-                                />
-                                <span>{likesMap[project.id]?.count || 0}</span>
-                              </div>
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className={`h-7 w-7 hover-scale ${
-                                      selectedProject?.id === project.id
-                                        ? "text-white hover:bg-white/20"
-                                        : "text-red-400 hover:text-red-500 hover:bg-red-50"
-                                    }`}
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 animate-scale-in">
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>确认删除</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                      确定要删除 &quot;{project.groups?.name || "未知小组"}&quot; 的项目吗？相关的文档和分析结果也会被删除。
-                                    </AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel>取消</AlertDialogCancel>
-                                    <AlertDialogAction
-                                      onClick={() => deleteProject(project.id)}
-                                      className="bg-red-500 hover:bg-red-600"
-                                    >
-                                      删除
-                                    </AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
-                            </div>
+                            ))}
                           </div>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-
-                {/* 项目详情 */}
-                <Card className="lg:col-span-2 card-gradient shadow-lg border-0">
-                  {selectedProject ? (
-                    <>
-                      <CardHeader>
-                        <div className="flex items-center justify-between">
-                          <CardTitle className="text-lg flex items-center gap-2">
-                            <Zap className="h-5 w-5 text-emerald-600" />
-                            {selectedProject.groups?.name || "未知小组"}
-                          </CardTitle>
-                          <Badge
-                            variant="outline"
-                            className="border-emerald-200 text-emerald-700"
-                          >
-                            {getStatusIcon(selectedProject.status)}
-                          </Badge>
-                        </div>
-                        {selectedProject.description && (
-                          <p className="text-sm text-muted-foreground mt-2">
-                            {selectedProject.description}
-                          </p>
                         )}
-                      </CardHeader>
-                      <CardContent className="space-y-4">
-                        {/* 文件上传 */}
-                        <div className={`border-2 border-dashed border-emerald-200 rounded-xl ${isMobile ? "p-4" : "p-6"} bg-gradient-to-br from-emerald-50/50 to-teal-50/50 hover:border-emerald-400 transition-colors duration-300`}>
-                          <div className="flex items-center gap-4">
-                            <Input
-                              type="file"
-                              accept=".pdf,.doc,.docx,.ppt,.pptx"
-                              onChange={(e) =>
-                                setUploadFile(e.target.files?.[0] || null)
-                              }
-                              className="flex-1 bg-white/50"
-                            />
-                            <Button
-                              onClick={uploadDocument}
-                              disabled={!uploadFile || uploading}
-                              className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-lg hover:shadow-emerald-500/25 transition-all duration-300"
-                            >
-                              {uploading ? (
-                                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                              ) : (
-                                <Upload className="h-4 w-4 mr-2" />
-                              )}
-                              上传
-                            </Button>
-                          </div>
-                          <p className="text-xs text-muted-foreground mt-2 text-center">
-                            支持 PDF, DOC, DOCX, PPT, PPTX 格式，最大 50MB
-                          </p>
-                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
 
-                        {/* 文档列表 */}
-                        <div>
-                          <h4 className="font-medium mb-3 flex items-center gap-2 text-emerald-700">
-                            <FileText className="h-4 w-4" />
-                            已上传文档
-                          </h4>
-                          {documents.length === 0 ? (
-                            <p className="text-sm text-muted-foreground text-center py-8 bg-white/30 rounded-xl">
-                              暂无文档，请上传
-                            </p>
-                          ) : (
-                            <div className="space-y-2">
-                              {documents.map((doc, index) => (
+                  {/* 项目评价 */}
+                  <Card className="card-gradient shadow-lg border-0">
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <Star className="h-5 w-5 text-amber-500" />
+                        项目评价
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-5">
+                      {/* 点赞区 */}
+                      <div>
+                        <h4 className="font-medium mb-2 text-sm text-muted-foreground flex items-center gap-1.5">
+                          <Heart className="h-3.5 w-3.5" />
+                          点赞
+                        </h4>
+                        <div className="flex items-center gap-3 flex-wrap">
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => toggleLike(selectedProject.id)}
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(selectedProject.id); } }}
+                            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-300 cursor-pointer select-none ${
+                              likesMap[selectedProject.id]?.liked
+                                ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm shadow-red-200/60"
+                                : "bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                            }`}
+                          >
+                            <Heart className={`h-4 w-4 transition-all duration-300 ${likesMap[selectedProject.id]?.liked ? "fill-current" : "group-hover:scale-110"}`} />
+                            {likesMap[selectedProject.id]?.liked ? "已赞" : "点赞"} ({likesMap[selectedProject.id]?.count || 0})
+                          </div>
+                          {likesMap[selectedProject.id] && likesMap[selectedProject.id].count > 0 && (
+                            <div className="flex flex-wrap gap-1.5">
+                              {likesMap[selectedProject.id].users.map((liker) => (
                                 <div
-                                  key={doc.id}
-                                  className="flex items-center justify-between p-3 rounded-xl bg-white/50 border border-emerald-100/50 hover:bg-white/80 hover:shadow-md transition-all duration-300 animate-slide-in-right cursor-pointer"
-                                  style={{ animationDelay: `${index * 50}ms` }}
-                                  onDoubleClick={() => openDocument(doc)}
-                                  title="双击打开文档"
+                                  key={liker.id}
+                                  className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800/50 text-xs"
                                 >
-                                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                                    <span className="text-2xl">
-                                      {getFileIcon(doc.file_type)}
-                                    </span>
-                                    <div className="flex-1 min-w-0">
-                                      <p className="font-medium truncate">
-                                        {doc.file_name}
-                                      </p>
-                                      <p className="text-xs text-muted-foreground">
-                                        {formatFileSize(doc.file_size)} ·{" "}
-                                        {new Date(
-                                          doc.created_at
-                                        ).toLocaleDateString()}
-                                      </p>
-                                    </div>
+                                  <div className="h-5 w-5 rounded-full overflow-hidden bg-gradient-to-br from-red-100 to-pink-100 dark:from-red-800 dark:to-pink-800 flex items-center justify-center shrink-0">
+                                    {liker.avatar_url ? (
+                                      <img src={liker.avatar_url} alt={liker.name} className="h-full w-full object-cover" />
+                                    ) : (
+                                      <User className="h-2.5 w-2.5 text-red-600 dark:text-red-300" />
+                                    )}
                                   </div>
-                                  <div className="flex items-center gap-2">
-                                    <Button
-                                      size="sm"
-                                      className="btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-md hover:shadow-emerald-500/20 transition-all duration-300 hover:scale-105"
-                                      onClick={() => analyzeDocument(doc.id)}
-                                      disabled={analyzing}
-                                    >
-                                      {analyzing ? (
-                                        <Loader2 className="h-3 w-3 animate-spin mr-1" />
-                                      ) : (
-                                        <Sparkles className="h-3 w-3 mr-1" />
-                                      )}
-                                      分析
-                                    </Button>
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      className="text-red-400 hover:text-red-500 hover:bg-red-50 hover-scale"
-                                      onClick={() => deleteDocument(doc.id)}
-                                    >
-                                      <Trash2 className="h-3 w-3" />
-                                    </Button>
-                                  </div>
+                                  <span className="text-red-600 dark:text-red-400">{liker.name}</span>
                                 </div>
                               ))}
                             </div>
                           )}
                         </div>
+                      </div>
 
-                        {/* 教师评论 */}
-                        {comments.length > 0 && (
+                      {/* AI 评价 */}
+                      {(() => {
+                        const projectAnalyses = analyses.filter((a) => a.project_id === selectedProject.id);
+                        if (projectAnalyses.length === 0) return null;
+                        return (
                           <div>
-                            <h4 className="font-medium mb-3 flex items-center gap-2 text-emerald-700">
-                              <MessageSquare className="h-4 w-4" />
-                              教师评价
+                            <h4 className="font-medium mb-2 text-sm text-muted-foreground flex items-center gap-1.5">
+                              <Sparkles className="h-3.5 w-3.5" />
+                              AI 评价
                             </h4>
                             <div className="space-y-2">
-                              {comments.map((comment) => (
+                              {projectAnalyses.map((analysis) => (
                                 <div
-                                  key={comment.id}
-                                  className="p-3 rounded-xl bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-100"
+                                  key={analysis.id}
+                                  className="p-3 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200/50 dark:border-amber-700/30 cursor-pointer hover:shadow-md transition-all duration-300"
+                                  onClick={() => viewAnalysisDetail(analysis)}
                                 >
-                                  <div className="flex items-center gap-2 mb-2">
-                                    <span className="font-medium">
-                                      {comment.users?.name}
-                                    </span>
-                                    <Badge
-                                      variant="secondary"
-                                      className="text-xs"
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-2xl font-bold text-amber-600 dark:text-amber-400">
+                                        {parseFloat(analysis.total_score).toFixed(1)}
+                                      </span>
+                                      <span className="text-sm text-amber-700 dark:text-amber-300">/ 100 分</span>
+                                    </div>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="border-amber-300 dark:border-amber-600 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/30"
+                                      onClick={(e) => { e.stopPropagation(); viewAnalysisDetail(analysis); }}
                                     >
-                                      教师
-                                    </Badge>
-                                    <span className="text-xs text-muted-foreground">
-                                      {new Date(
-                                        comment.created_at
-                                      ).toLocaleString()}
-                                    </span>
+                                      <Eye className="h-3 w-3 mr-1" />
+                                      查看详情
+                                    </Button>
                                   </div>
-                                  <p className="text-sm">{comment.content}</p>
+                                  <div className="mt-2 grid grid-cols-4 gap-1">
+                                    {[
+                                      { label: "背景", score: analysis.background_score || analysis.scientific_score },
+                                      { label: "目的", score: analysis.objective_score || 0 },
+                                      { label: "方法", score: analysis.method_score || analysis.accuracy_score },
+                                      { label: "可行性", score: analysis.feasibility_score || 0 },
+                                      { label: "分工", score: analysis.plan_score || analysis.division_score },
+                                      { label: "成果", score: analysis.result_score || 0 },
+                                      { label: "创新", score: analysis.innovation_score },
+                                      { label: "额外", score: analysis.extra_score || 0 },
+                                    ].map((item) => (
+                                      <span key={item.label} className="text-xs text-amber-600 dark:text-amber-400">
+                                        {item.label} {parseFloat(String(item.score || 0)).toFixed(0)}
+                                      </span>
+                                    ))}
+                                  </div>
                                 </div>
                               ))}
                             </div>
                           </div>
-                        )}
+                        );
+                      })()}
 
-                        {/* AI 评价结果 */}
-                        {selectedProject && (() => {
-                          const projectAnalyses = analyses.filter((a) => a.project_id === selectedProject.id);
-                          if (projectAnalyses.length === 0) return null;
-                          return (
-                            <div className="mt-4 pt-4 border-t border-emerald-100 dark:border-emerald-800/50">
-                              <h4 className="font-medium mb-3 flex items-center gap-2 text-amber-600 dark:text-amber-400">
-                                <Sparkles className="h-4 w-4" />
-                                AI 评价
-                              </h4>
-                              <div className="space-y-3">
-                                {projectAnalyses.map((analysis) => (
-                                  <div
-                                    key={analysis.id}
-                                    className="p-4 rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200/50 dark:border-amber-700/30"
-                                  >
-                                    <div className="flex items-center justify-between mb-3">
-                                      <div className="flex items-center gap-3">
-                                        <span className={`${isMobile ? "text-2xl" : "text-3xl"} font-bold text-amber-600 dark:text-amber-400`}>
-                                          {parseFloat(analysis.total_score).toFixed(1)}
-                                        </span>
-                                        <span className="text-sm text-amber-700 dark:text-amber-300">总分</span>
-                                      </div>
-                                      <Button
-                                        size="sm"
-                                        variant="outline"
-                                        className="border-amber-300 dark:border-amber-600 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/30"
-                                        onClick={() => viewAnalysisDetail(analysis)}
-                                      >
-                                        <Eye className="h-3 w-3 mr-1" />
-                                        查看详情
-                                      </Button>
-                                    </div>
-                                    <div className="grid grid-cols-4 gap-2">
-                                      {[
-                                        { label: "背景与意义", score: analysis.background_score || analysis.scientific_score },
-                                        { label: "研究目的", score: analysis.objective_score || 0 },
-                                        { label: "方法与内容", score: analysis.method_score || analysis.accuracy_score },
-                                        { label: "可行性", score: analysis.feasibility_score || 0 },
-                                        { label: "计划与分工", score: analysis.plan_score || analysis.division_score },
-                                        { label: "预期成果", score: analysis.result_score || 0 },
-                                        { label: "创新性", score: analysis.innovation_score },
-                                        { label: "额外评估", score: analysis.extra_score || 0 },
-                                      ].map((item) => (
-                                        <div key={item.label} className="flex items-center justify-between text-sm">
-                                          <span className="text-gray-600 dark:text-gray-400">{item.label}</span>
-                                          <span className={`font-medium ${getScoreColor(parseFloat(String(item.score || 0)))}`}>
-                                            {parseFloat(String(item.score || 0)).toFixed(1)}
-                                          </span>
-                                        </div>
-                                      ))}
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          );
-                        })()}
-                      </CardContent>
-                    </>
-                  ) : (
-                    <CardContent className="flex items-center justify-center py-16">
-                      <div className="text-center text-muted-foreground">
-                        <div className="relative inline-block">
-                          <div className="absolute inset-0 bg-emerald-200 rounded-full blur-xl opacity-50 animate-pulse" />
-                          <FileText className="h-16 w-16 mx-auto mb-4 text-emerald-300 relative" />
+                      {/* 评论区 */}
+                      <div>
+                        <h4 className="font-medium mb-2 text-sm text-muted-foreground flex items-center gap-1.5">
+                          <MessageSquare className="h-3.5 w-3.5" />
+                          评论
+                        </h4>
+                        {/* 发表评论 */}
+                        <div className="flex gap-2 mb-3">
+                          <Input
+                            value={commentContent}
+                            onChange={(e) => setCommentContent(e.target.value)}
+                            placeholder="写下你的评论..."
+                            className="flex-1 bg-white/50 border-emerald-200 focus:border-emerald-400"
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && commentContent.trim()) {
+                                addComment();
+                              }
+                            }}
+                          />
+                          <Button
+                            onClick={addComment}
+                            disabled={!commentContent.trim()}
+                            className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
+                          >
+                            发送
+                          </Button>
                         </div>
-                        <p className="text-lg">请选择一个项目查看详情</p>
+                        {/* 评论列表 */}
+                        {comments.length === 0 ? (
+                          <p className="text-sm text-muted-foreground text-center py-4 bg-white/30 rounded-xl">
+                            暂无评论
+                          </p>
+                        ) : (
+                          <div className="space-y-2">
+                            {comments.map((comment) => (
+                              <div
+                                key={comment.id}
+                                className="p-3 rounded-xl bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-900/10 dark:to-cyan-900/10 border border-blue-100 dark:border-blue-800/30"
+                              >
+                                <div className="flex items-center gap-2 mb-2">
+                                  <div className="h-6 w-6 rounded-full overflow-hidden bg-gradient-to-br from-blue-100 to-cyan-100 dark:from-blue-800 dark:to-cyan-800 flex items-center justify-center shrink-0">
+                                    {comment.users?.avatar_url ? (
+                                      <img src={comment.users.avatar_url} alt={comment.users?.name} className="h-full w-full object-cover" />
+                                    ) : (
+                                      <User className="h-3 w-3 text-blue-600 dark:text-blue-300" />
+                                    )}
+                                  </div>
+                                  <span className="font-medium text-sm">
+                                    {comment.users?.name}
+                                  </span>
+                                  <Badge
+                                    variant="secondary"
+                                    className="text-xs"
+                                  >
+                                    {comment.users?.role === "teacher" ? "教师" : "同学"}
+                                  </Badge>
+                                  <span className="text-xs text-muted-foreground">
+                                    {new Date(comment.created_at).toLocaleString()}
+                                  </span>
+                                </div>
+                                <p className="text-sm pl-8">{comment.content}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </CardContent>
-                  )}
+                  </Card>
+                </>
+              ) : (
+                <Card className="card-gradient shadow-lg border-0">
+                  <CardContent className="flex items-center justify-center py-16">
+                    <div className="text-center text-muted-foreground">
+                      <div className="relative inline-block">
+                        <div className="absolute inset-0 bg-emerald-200 rounded-full blur-xl opacity-50 animate-pulse" />
+                        <FileText className="h-16 w-16 mx-auto mb-4 text-emerald-300 relative" />
+                      </div>
+                      <p className="text-lg">您的小组暂无项目</p>
+                      <p className="text-sm mt-1">请联系教师创建小组</p>
+                    </div>
+                  </CardContent>
                 </Card>
-              </div>
+              )}
             </TabsContent>
 
             {/* 浏览项目 - 学生视图 */}
