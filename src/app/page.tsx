@@ -1222,13 +1222,13 @@ export default function Home() {
                     <p className="text-sm text-gray-700 dark:text-gray-300 mb-1.5">路线切换</p>
                     <div className="relative bg-blue-50/60 dark:bg-gray-700/70 rounded-lg p-0.5 flex">
                       <div
-                        className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(33.333%-1px)] bg-gradient-to-r from-blue-500 to-cyan-500 rounded-md shadow-sm transition-transform duration-300 ease-out z-10"
+                        className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc((100%-4px)/3)] bg-gradient-to-r from-blue-500 to-cyan-500 rounded-md shadow-sm transition-transform duration-300 ease-out z-10"
                         style={{
                           transform:
                             currentRoute === "B"
-                              ? "translateX(calc(100% + 1px))"
+                              ? "translateX(100%)"
                               : currentRoute === "C"
-                              ? "translateX(calc(200% + 2px))"
+                              ? "translateX(200%)"
                               : "translateX(0)",
                         }}
                       />
@@ -1323,13 +1323,13 @@ export default function Home() {
                 {user.role === "admin" ? (
                   <div className="relative bg-blue-50/60 dark:bg-gray-700/70 rounded-lg p-0.5 flex">
                     <div
-                      className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(33.333%-1px)] bg-gradient-to-r from-blue-500 to-cyan-500 rounded-md shadow-sm transition-transform duration-300 ease-out z-10"
+                      className="absolute top-0.5 bottom-0.5 left-0.5 w-[calc((100%-4px)/3)] bg-gradient-to-r from-blue-500 to-cyan-500 rounded-md shadow-sm transition-transform duration-300 ease-out z-10"
                       style={{
                         transform:
                           currentRoute === "B"
-                            ? "translateX(calc(100% + 1px))"
+                            ? "translateX(100%)"
                             : currentRoute === "C"
-                            ? "translateX(calc(200% + 2px))"
+                            ? "translateX(200%)"
                             : "translateX(0)",
                       }}
                     />
@@ -1460,14 +1460,14 @@ export default function Home() {
                   isMobile ? "top-1 bottom-1 left-1" : "top-1.5 bottom-1.5 left-1.5"
                 }`}
                 style={{
-                  width: isMobile ? "calc(25% - 2px)" : "calc(25% - 3px)",
+                  width: isMobile ? "calc((100% - 8px) / 4)" : "calc((100% - 12px) / 4)",
                   transform:
                     adminTab === "groups"
-                      ? "translateX(calc(100% + 1.33px))"
+                      ? "translateX(100%)"
                       : adminTab === "projects"
-                      ? "translateX(calc(200% + 2.67px))"
+                      ? "translateX(200%)"
                       : adminTab === "scores"
-                      ? "translateX(calc(300% + 4px))"
+                      ? "translateX(300%)"
                       : "translateX(0)",
                 }}
               />
@@ -2259,12 +2259,12 @@ export default function Home() {
                   isMobile ? "top-1 bottom-1 left-1" : "top-1.5 bottom-1.5 left-1.5"
                 }`}
                 style={{
-                  width: isMobile ? "calc(33.333% - 2px)" : "calc(33.333% - 3px)",
+                  width: isMobile ? "calc((100% - 8px) / 3)" : "calc((100% - 12px) / 3)",
                   transform:
                     teacherTab === "projects"
-                      ? "translateX(calc(100% + 1px))"
+                      ? "translateX(100%)"
                       : teacherTab === "scores"
-                      ? "translateX(calc(200% + 2px))"
+                      ? "translateX(200%)"
                       : "translateX(0)",
                 }}
               />
@@ -2863,13 +2863,13 @@ export default function Home() {
                   isMobile ? "top-1 bottom-1 left-1" : "top-1.5 bottom-1.5 left-1.5"
                 }`}
                 style={{
-                  width: isMobile ? "calc(33.33% - 2px)" : "calc(33.33% - 3px)",
+                  width: isMobile ? "calc((100% - 8px) / 3)" : "calc((100% - 12px) / 3)",
                   transform:
                     studentTab === "projects"
                       ? "translateX(0)"
                       : studentTab === "browse"
-                      ? "translateX(calc(100% + 1px))"
-                      : "translateX(calc(200% + 2px))",
+                      ? "translateX(100%)"
+                      : "translateX(200%)",
                 }}
               />
               <div className="relative flex rounded-md z-20">

@@ -165,12 +165,12 @@ export default function LoginPage() {
                   isMobile ? "top-1 bottom-1 left-1" : "top-1.5 bottom-1.5 left-1.5"
                 }`}
                 style={{
-                  width: isMobile ? "calc(33.333% - 2px)" : "calc(33.333% - 3px)",
+                  width: isMobile ? "calc((100% - 8px) / 3)" : "calc((100% - 12px) / 3)",
                   transform:
                     activeTab === "teacher"
-                      ? "translateX(calc(100% + 1px))"
+                      ? "translateX(100%)"
                       : activeTab === "student"
-                      ? "translateX(calc(200% + 2px))"
+                      ? "translateX(200%)"
                       : "translateX(0)",
                 }}
               />
@@ -207,13 +207,13 @@ export default function LoginPage() {
                   isMobile ? "bottom-1 left-1" : "bottom-1.5 left-1.5"
                 }`}
                 style={{
-                  width: isMobile ? "calc(33.333% - 2px)" : "calc(33.333% - 3px)",
+                  width: isMobile ? "calc((100% - 8px) / 3)" : "calc((100% - 12px) / 3)",
                   top: "26px",
                   transform:
                     activeRoute === "B"
-                      ? "translateX(calc(100% + 1px))"
+                      ? "translateX(100%)"
                       : activeRoute === "C"
-                      ? "translateX(calc(200% + 2px))"
+                      ? "translateX(200%)"
                       : "translateX(0)",
                 }}
               />
