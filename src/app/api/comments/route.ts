@@ -7,6 +7,7 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const projectId = searchParams.get("projectId");
+    const docType = searchParams.get("docType") || "opening";
 
     const client = getSupabaseClient();
 
@@ -23,6 +24,7 @@ export async function GET(request: NextRequest) {
     if (projectId) {
       query = query.eq("project_id", projectId);
     }
+    query = query.eq("doc_type", docType);
 
     const { data, error } = await query;
 
@@ -56,7 +58,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { projectId, userId, content } = body;
+    const { projectId, userId, content, docType } = body;
 
     if (!projectId || !userId || !content) {
       return NextResponse.json(
@@ -73,6 +75,7 @@ export async function POST(request: NextRequest) {
         project_id: projectId,
         user_id: userId,
         content,
+        doc_type: docType || "opening",
       })
       .select(
         `

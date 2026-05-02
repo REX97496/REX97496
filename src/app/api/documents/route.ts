@@ -65,6 +65,17 @@ export async function DELETE(request: NextRequest) {
       throw new Error(`获取文档失败: ${fetchError.message}`);
     }
 
+    // 删除关联的分析结果
+    const { error: analysisDeleteError } = await client
+      .from("analyses")
+      .delete()
+      .eq("document_id", documentId);
+
+    if (analysisDeleteError) {
+      console.error("删除关联分析结果失败:", analysisDeleteError.message);
+      // 不阻塞，继续删除文档
+    }
+
     // 删除数据库记录
     const { error: deleteError } = await client
       .from("documents")

@@ -68,6 +68,8 @@ import {
   BookOpen,
   Lock,
   LockOpen,
+  ArrowLeft,
+  MessageCircle,
 } from "lucide-react";
 
 interface User {
@@ -127,6 +129,7 @@ interface Analysis {
   id: string;
   project_id: string;
   document_id: string;
+  doc_type?: string;
   background_score: string;
   objective_score: string;
   method_score: string;
@@ -151,6 +154,7 @@ interface Comment {
   project_id: string;
   user_id: string;
   content: string;
+  doc_type?: string;
   created_at: string;
   users?: {
     name: string;
@@ -246,11 +250,13 @@ export default function Home() {
   const [teacherTab, setTeacherTab] = useState("groups");
   const [studentTab, setStudentTab] = useState("projects");
   const [projectDocTab, setProjectDocTab] = useState<"opening" | "process" | "closing">("opening");
+  const [teacherDocTypeTab, setTeacherDocTypeTab] = useState<"opening" | "process" | "closing">("opening");
   const [unlockingAnim, setUnlockingAnim] = useState<"process" | "closing" | null>(null);
   const [browseProjects, setBrowseProjects] = useState<Project[]>([]);
   const [browseSelectedProject, setBrowseSelectedProject] = useState<Project | null>(null);
   const [browseDocuments, setBrowseDocuments] = useState<Document[]>([]);
   const [browseComments, setBrowseComments] = useState<Comment[]>([]);
+  const [browseDocTypeTab, setBrowseDocTypeTab] = useState<"opening" | "process" | "closing">("opening");
 
   // 当前路线
   const [currentRoute, setCurrentRoute] = useState<string>("A");
@@ -455,9 +461,9 @@ export default function Home() {
     } catch (error) {
       console.error("加载文档失败:", error);
     }
-    // 加载评论
+    // 加载评论（按当前doc_type过滤）
     try {
-      const res = await fetch(`/api/comments?projectId=${project.id}`);
+      const res = await fetch(`/api/comments?projectId=${project.id}&docType=${browseDocTypeTab}`);
       const data = await res.json();
       setBrowseComments(data.comments || []);
     } catch (error) {
@@ -476,12 +482,16 @@ export default function Home() {
           projectId: browseSelectedProject.id,
           userId: user.id,
           content: commentContent,
+          docType: browseDocTypeTab,
         }),
       });
       const data = await res.json();
       if (data.comment) {
         setCommentContent("");
-        setBrowseComments((prev) => [...prev, data.comment]);
+        // 重新加载当前doc_type的评论
+        const res2 = await fetch(`/api/comments?projectId=${browseSelectedProject.id}&docType=${browseDocTypeTab}`);
+        const data2 = await res2.json();
+        if (data2.comments) setBrowseComments(data2.comments);
       }
     } catch (error) {
       console.error("评论失败:", error);
@@ -489,9 +499,12 @@ export default function Home() {
   };
 
  // 加载项目评论
-  const fetchComments = async (projectId: string) => {
+  const fetchComments = async (projectId: string, docType?: string) => {
     try {
-      const res = await fetch(`/api/comments?projectId=${projectId}`);
+      const url = docType
+        ? `/api/comments?projectId=${projectId}&docType=${docType}`
+        : `/api/comments?projectId=${projectId}`;
+      const res = await fetch(url);
       const data = await res.json();
       if (data.comments) {
         setComments(data.comments);
@@ -786,11 +799,13 @@ export default function Home() {
   const selectProject = (project: Project) => {
     setSelectedProject(project);
     fetchDocuments(project.id);
-    fetchComments(project.id);
+    // 获取评论和点赞（按doc_type分开）
+    fetchComments(project.id, teacherDocTypeTab);
+    loadLikes([project.id]);
   };
 
   // 添加评论
-  const addComment = async () => {
+  const addComment = async (docType?: string) => {
     if (!commentContent.trim() || !selectedProject || !user) return;
 
     try {
@@ -801,15 +816,30 @@ export default function Home() {
           projectId: selectedProject.id,
           userId: user.id,
           content: commentContent.trim(),
+          docType: docType || "opening",
         }),
       });
       const data = await res.json();
       if (data.comment) {
         setCommentContent("");
-        fetchComments(selectedProject.id);
+        fetchComments(selectedProject.id, docType);
       }
     } catch (error) {
       console.error("添加评论失败:", error);
+    }
+  };
+
+  // 删除评论
+  const deleteComment = async (commentId: string) => {
+    try {
+      const res = await fetch(`/api/comments?id=${commentId}`, { method: "DELETE" });
+      const data = await res.json();
+      if (data.success && selectedProject) {
+        const currentDocType = user?.role === "student" ? projectDocTab : teacherDocTypeTab;
+        fetchComments(selectedProject.id, currentDocType);
+      }
+    } catch (error) {
+      console.error("删除评论失败:", error);
     }
   };
 
@@ -865,20 +895,35 @@ export default function Home() {
     }
   };
 
-  // 加载项目的点赞数据
+  // 加载项目的点赞数据（按docType分组）
   const loadLikes = async (projectIds: string[]) => {
     if (!user || projectIds.length === 0) return;
     try {
       const newLikesMap: Record<string, { liked: boolean; count: number; users: { id: string; name: string; avatar_url?: string }[] }> = {};
       await Promise.all(
         projectIds.map(async (pid) => {
-          const res = await fetch(`/api/likes?projectId=${pid}`);
-          const data = await res.json();
-          if (data.likes) {
-            const users = data.likes.map((l: { users: { id: string; name: string; avatar_url?: string } }) => l.users);
+          // 分别获取三种文档类型的点赞
+          const docTypes = ['opening', 'process', 'closing'];
+          for (const dt of docTypes) {
+            const res = await fetch(`/api/likes?projectId=${pid}&docType=${dt}`);
+            const data = await res.json();
+            if (data.likes) {
+              const users = data.likes.map((l: { users: { id: string; name: string; avatar_url?: string } }) => l.users);
+              newLikesMap[`${pid}-${dt}`] = {
+                liked: data.likes.some((l: { user_id: string }) => l.user_id === user.id),
+                count: data.likes.length,
+                users,
+              };
+            }
+          }
+          // 兼容旧数据：projectId键获取所有点赞
+          const resAll = await fetch(`/api/likes?projectId=${pid}`);
+          const dataAll = await resAll.json();
+          if (dataAll.likes) {
+            const users = dataAll.likes.map((l: { users: { id: string; name: string; avatar_url?: string } }) => l.users);
             newLikesMap[pid] = {
-              liked: data.likes.some((l: { user_id: string }) => l.user_id === user.id),
-              count: data.likes.length,
+              liked: dataAll.likes.some((l: { user_id: string }) => l.user_id === user.id),
+              count: dataAll.likes.length,
               users,
             };
           }
@@ -1004,13 +1049,13 @@ export default function Home() {
   };
 
   // 点赞/取消点赞
-  const toggleLike = async (projectId: string) => {
+  const toggleLike = async (projectId: string, docType: string = "opening") => {
     if (!user) return;
     try {
       const res = await fetch("/api/likes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: user.id, projectId }),
+        body: JSON.stringify({ userId: user.id, projectId, docType }),
       });
       const data = await res.json();
       if (data.error) {
@@ -2186,13 +2231,13 @@ export default function Home() {
                           className="border-gray-200 focus:border-red-400 dark:border-gray-600"
                           onKeyDown={(e) => {
                             if (e.key === "Enter" && commentContent.trim()) {
-                              addComment();
+                              addComment(teacherDocTypeTab);
                             }
                           }}
                         />
                         <Button
                           className="bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 shrink-0"
-                          onClick={addComment}
+                          onClick={() => addComment(teacherDocTypeTab)}
                           disabled={!commentContent.trim()}
                         >
                           <MessageSquare className="h-4 w-4 mr-2" />
@@ -2585,311 +2630,475 @@ export default function Home() {
                 </CardContent>
               </Card>
 
-              {/* 项目详情 - 教师视图 */}
-              {selectedProject && (
-                <Card className="card-gradient shadow-lg border-0 mt-4">
-                  <CardHeader>
+              {/* 项目详情 - 教师/管理员视图 */}
+              {selectedProject && (user?.role === "teacher" || user?.role === "admin") && teacherTab === "projects" && (
+                <Card className="border-border">
+                  <CardHeader className="pb-3">
                     <div className="flex items-center justify-between">
-                      <CardTitle className="flex items-center gap-2">
-                        <Zap className="h-5 w-5 text-emerald-600" />
-                        {selectedProject.groups?.name || "未知小组"}
-                      </CardTitle>
-                      <Badge variant="outline" className="border-emerald-200 text-emerald-700">
-                        {getStatusIcon(selectedProject.status)}
-                      </Badge>
+                      <div className="flex items-center gap-3">
+                        <Button variant="ghost" size="sm" onClick={() => { setSelectedProject(null); setTeacherDocTypeTab("opening"); }} className="hover-scale">
+                          <ArrowLeft className="h-4 w-4 mr-1" />返回
+                        </Button>
+                        <div>
+                          <h2 className="text-lg font-semibold text-foreground">{selectedProject.groups?.name || selectedProject.name}</h2>
+                          <p className="text-xs text-muted-foreground">{selectedProject.status === "completed" ? "已完成" : selectedProject.status === "analyzing" ? "分析中" : "待分析"}</p>
+                        </div>
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    {/* 文档列表 */}
-                    <div>
-                      <h4 className="font-medium mb-3 flex items-center gap-2 text-emerald-700">
-                        <FileText className="h-4 w-4" />
-                        文档列表
-                      </h4>
-                      {documents.length === 0 ? (
-                        <p className="text-sm text-muted-foreground dark:text-gray-400 text-center py-4 bg-white/30 dark:bg-gray-700/30 rounded-xl">
-                          暂无文档
-                        </p>
-                      ) : (
-                        <div className="space-y-2">
-                          {documents.map((doc) => (
-                            <div
-                              key={doc.id}
-                              className="flex items-center justify-between p-3 rounded-xl bg-white/50 dark:bg-gray-700/50 border border-emerald-100/50 dark:border-emerald-800/50 hover:bg-white/80 dark:hover:bg-gray-600/80 transition-all cursor-pointer"
-                              onDoubleClick={() => openDocument(doc)}
-                              title="双击打开文档"
-                            >
-                              <div className="flex items-center gap-3">
-                                <span className="text-2xl">
-                                  {getFileIcon(doc.file_type)}
-                                </span>
-                                <div>
-                                  <p className="font-medium">{doc.file_name}</p>
-                                  <p className="text-xs text-muted-foreground">
-                                    {formatFileSize(doc.file_size)} ·{" "}
-                                    {new Date(
-                                      doc.created_at
-                                    ).toLocaleDateString()}
-                                  </p>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* 评论区域 */}
-                    <div>
-                      <h4 className="font-medium mb-3 flex items-center gap-2 text-emerald-700">
-                        <MessageSquare className="h-4 w-4" />
-                        评价与建议
-                      </h4>
-                      <div className="space-y-3">
-                        <Textarea
-                          placeholder="输入您的评价和建议..."
-                          value={commentContent}
-                          onChange={(e) => setCommentContent(e.target.value)}
-                          className="border-emerald-200 focus:border-emerald-400"
-                        />
-                        <Button
-                          onClick={addComment}
-                          disabled={!commentContent.trim()}
-                          className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
-                        >
-                          <MessageSquare className="h-4 w-4 mr-2" />
-                          提交评价
-                        </Button>
+                    {/* 三段式滑动栏 */}
+                    <div className="relative mx-auto bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1.5 max-w-lg">
+                      <div className="grid grid-cols-3 gap-1.5 relative z-10">
+                        {[
+                          { key: "opening" as const, label: "开题报告", icon: <FileText className="h-3.5 w-3.5" /> },
+                          { key: "process" as const, label: "过程性文件", icon: <FolderOpen className="h-3.5 w-3.5" /> },
+                          { key: "closing" as const, label: "结题报告", icon: <BookOpen className="h-3.5 w-3.5" /> },
+                        ].map((tab) => (
+                          <button
+                            key={tab.key}
+                            onClick={() => { setTeacherDocTypeTab(tab.key); fetchComments(selectedProject.id, tab.key); }}
+                            className={`relative z-10 flex items-center justify-center gap-1.5 py-2 px-2 rounded-md text-sm font-medium transition-colors ${
+                              teacherDocTypeTab === tab.key
+                                ? "text-emerald-700 dark:text-emerald-300"
+                                : "text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            {tab.icon}
+                            {tab.label}
+                          </button>
+                        ))}
                       </div>
-
-                      {/* 评论列表 */}
-                      {comments.length > 0 && (
-                        <div className="mt-4 space-y-2">
-                          {comments.map((comment) => (
-                            <div
-                              key={comment.id}
-                              className="p-3 rounded-xl bg-white/50 dark:bg-gray-700/50 border border-emerald-100/50 dark:border-emerald-800/50"
-                            >
-                              <div className="flex items-center gap-2 mb-2">
-                                <div className="h-6 w-6 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center shrink-0">
-                                  {comment.users?.avatar_url ? (
-                                    <img src={comment.users.avatar_url} alt={comment.users.name} className="h-full w-full object-cover" />
-                                  ) : (
-                                    <User className="h-3 w-3 text-emerald-700 dark:text-emerald-300" />
-                                  )}
-                                </div>
-                                <span className="font-medium text-sm">
-                                  {comment.users?.name}
-                                </span>
-                                <Badge
-                                  variant="secondary"
-                                  className="text-xs"
-                                >
-                                  {comment.users?.role === "teacher"
-                                    ? "教师"
-                                    : "学生"}
-                                </Badge>
-                                <span className="text-xs text-muted-foreground">
-                                  {new Date(
-                                    comment.created_at
-                                  ).toLocaleString()}
-                                </span>
-                              </div>
-                              <p className="text-sm">{comment.content}</p>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                      <div
+                        className="absolute top-1.5 left-1.5 h-[calc(100%-12px)] bg-white dark:bg-gray-600 rounded-md shadow-sm transition-all duration-300 ease-in-out"
+                        style={{
+                          width: "calc((100% - 12px) / 3)",
+                          transform: `translateX(calc(${teacherDocTypeTab === "opening" ? "0" : teacherDocTypeTab === "process" ? "100%" : "200%"}))`,
+                        }}
+                      />
                     </div>
 
-                    {/* 点赞区域 */}
-                    {selectedProject && likesMap[selectedProject.id] && (
-                      <div className="mt-4">
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          onClick={() => toggleLike(selectedProject.id)}
-                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(selectedProject.id); } }}
-                          className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-300 cursor-pointer select-none ${
-                            likesMap[selectedProject.id]?.liked
-                              ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm shadow-red-200/60"
-                              : "bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
-                          }`}
-                        >
-                          <Heart className={`h-4 w-4 transition-all duration-300 ${likesMap[selectedProject.id]?.liked ? "fill-current" : "group-hover:scale-110"}`} />
-                          点赞 ({likesMap[selectedProject.id].count})
+                    {/* 开题报告 */}
+                    {teacherDocTypeTab === "opening" && (
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <FileText className="h-4 w-4 text-emerald-600" />
+                          <span className="font-medium text-foreground">开题报告</span>
                         </div>
-                        {likesMap[selectedProject.id].count > 0 ? (
-                          <div className="flex flex-wrap gap-2">
-                            {likesMap[selectedProject.id].users.map((liker) => (
-                              <div
-                                key={liker.id}
-                                className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800/50"
-                              >
-                                <div className="h-5 w-5 rounded-full overflow-hidden bg-gradient-to-br from-red-100 to-pink-100 dark:from-red-800 dark:to-pink-800 flex items-center justify-center shrink-0">
-                                  {liker.avatar_url ? (
-                                    <img src={liker.avatar_url} alt={liker.name} className="h-full w-full object-cover" />
-                                  ) : (
-                                    <User className="h-2.5 w-2.5 text-red-600 dark:text-red-300" />
-                                  )}
+                        {/* 文档列表 */}
+                        {documents.filter(d => d.doc_type === "opening").length > 0 ? (
+                          <div className="space-y-2">
+                            {documents.filter(d => d.doc_type === "opening").map((doc) => (
+                              <div key={doc.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border">
+                                <div className="flex items-center gap-2">
+                                  <FileText className="h-4 w-4 text-muted-foreground" />
+                                  <span className="text-sm text-foreground">{doc.file_name}</span>
                                 </div>
-                                <span className="text-xs text-red-700 dark:text-red-300 font-medium">{liker.name}</span>
+                                <div className="flex items-center gap-2">
+                                  <Button size="sm" variant="outline" onClick={() => analyzeDocument(doc.id, "opening")} disabled={analyzing} className="hover-scale text-xs">
+                                    {analyzing ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Sparkles className="h-3 w-3 mr-1" />}
+                                    {analyzing ? "分析中" : "分析"}
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={() => deleteDocument(doc.id)} className="hover-scale text-destructive">
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
+                                </div>
                               </div>
                             ))}
                           </div>
                         ) : (
-                          <p className="text-sm text-gray-400">暂无点赞</p>
+                          <div className="text-center py-8 text-muted-foreground">
+                            <FileText className="h-8 w-8 mx-auto mb-2 opacity-40" />
+                            <p className="text-sm">暂未上传开题报告</p>
+                          </div>
                         )}
-                      </div>
-                    )}
-                    {/* AI 评价结果 */}
-                    {selectedProject && (() => {
-                      const projectAnalyses = analyses.filter((a) => a.project_id === selectedProject.id);
-                      if (projectAnalyses.length === 0) return null;
-                      return (
-                        <div className="mt-4 pt-4 border-t border-emerald-100 dark:border-emerald-800/50">
-                          <h4 className="font-medium mb-3 flex items-center gap-2 text-amber-600 dark:text-amber-400">
-                            <Sparkles className="h-4 w-4" />
-                            AI 评价
-                          </h4>
+                        {/* AI评价 */}
+                        {analyses.filter((a: Analysis) => a.project_id === selectedProject.id && a.doc_type === "opening").length > 0 && (
                           <div className="space-y-3">
-                            {projectAnalyses.map((analysis) => (
-                              <div
-                                key={analysis.id}
-                                className="p-4 rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200/50 dark:border-amber-700/30"
-                              >
-                                <div className="flex items-center justify-between mb-3">
-                                  <div className="flex items-center gap-3">
-                                    <span className={`${isMobile ? "text-2xl" : "text-3xl"} font-bold text-amber-600 dark:text-amber-400`}>
-                                      {parseFloat(analysis.total_score).toFixed(1)}
-                                    </span>
-                                    <span className="text-sm text-amber-700 dark:text-amber-300">总分</span>
-                                  </div>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    className="border-amber-300 dark:border-amber-600 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/30"
-                                    onClick={() => viewAnalysisDetail(analysis)}
-                                  >
-                                    <Eye className="h-3 w-3 mr-1" />
-                                    查看详情
-                                  </Button>
+                            <div className="flex items-center gap-2">
+                              <Sparkles className="h-4 w-4 text-amber-500" />
+                              <span className="font-medium text-foreground">AI 评价</span>
+                            </div>
+                            {analyses.filter((a: Analysis) => a.project_id === selectedProject.id && a.doc_type === "opening").map((analysis: Analysis) => (
+                              <div key={analysis.id} className="p-4 bg-amber-50/50 dark:bg-amber-950/20 rounded-lg border border-amber-200/50 dark:border-amber-800/30">
+                                <div className="flex items-center justify-between mb-2">
+                                  <span className="font-bold text-foreground text-lg">{analysis.total_score}<span className="text-sm font-normal text-muted-foreground">/100</span></span>
+                                  <Button size="sm" variant="outline" onClick={() => { setSelectedAnalysis(analysis); setDetailDialogOpen(true); }} className="hover-scale text-xs">查看详情</Button>
                                 </div>
                                 <div className="grid grid-cols-4 gap-2">
                                   {[
-                                    { label: "背景与意义", score: analysis.background_score || analysis.scientific_score },
-                                    { label: "研究目的", score: analysis.objective_score || 0 },
-                                    { label: "方法与内容", score: analysis.method_score || analysis.accuracy_score },
-                                    { label: "可行性", score: analysis.feasibility_score || 0 },
-                                    { label: "计划与分工", score: analysis.plan_score || analysis.division_score },
-                                    { label: "预期成果", score: analysis.result_score || 0 },
-                                    { label: "创新性", score: analysis.innovation_score },
-                                    { label: "额外评估", score: analysis.extra_score || 0 },
-                                  ].map((item) => (
-                                    <div key={item.label} className="flex items-center justify-between text-sm">
-                                      <span className="text-gray-600 dark:text-gray-400">{item.label}</span>
-                                      <span className={`font-medium ${getScoreColor(parseFloat(String(item.score || 0)))}`}>
-                                        {parseFloat(String(item.score || 0)).toFixed(1)}
-                                      </span>
+                                    { label: "背景与意义", score: analysis.background_score || analysis.scientific_score || 0, max: 15 },
+                                    { label: "研究目的", score: analysis.objective_score || 0, max: 10 },
+                                    { label: "方法与内容", score: analysis.method_score || analysis.accuracy_score || 0, max: 15 },
+                                    { label: "可行性", score: analysis.feasibility_score || 0, max: 10 },
+                                    { label: "计划与分工", score: analysis.plan_score || analysis.division_score || 0, max: 10 },
+                                    { label: "预期成果", score: analysis.result_score || 0, max: 15 },
+                                    { label: "创新性", score: analysis.innovation_score || 0, max: 15 },
+                                    { label: "额外评估", score: analysis.extra_score || 0, max: 15 },
+                                  ].map((item, i) => (
+                                    <div key={i} className="text-center">
+                                      <div className={`text-sm font-medium ${getScoreColor(parseFloat(String(item.score)))}`}>{parseFloat(String(item.score))}<span className="text-xs text-muted-foreground">/{item.max}</span></div>
+                                      <div className="text-xs text-muted-foreground">{item.label}</div>
                                     </div>
                                   ))}
                                 </div>
                               </div>
                             ))}
                           </div>
+                        )}
+                        {/* 点赞 */}
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <Heart className="h-4 w-4 text-rose-500" />
+                            <span className="font-medium text-foreground">点赞</span>
+                          </div>
+                          {(() => { const lk = likesMap[`${selectedProject.id}-opening`]; return lk && lk.count > 0 ? (
+                            <div className="flex flex-wrap gap-2">
+                              {lk.users.map((liker) => (
+                                <div key={liker.id} className="flex items-center gap-1.5 px-2 py-1 bg-rose-50 dark:bg-rose-950/20 rounded-full">
+                                  <div className="h-5 w-5 rounded-full overflow-hidden bg-gradient-to-br from-rose-100 to-pink-100 dark:from-rose-800 dark:to-pink-800 flex items-center justify-center shrink-0">
+                                    {liker.avatar_url ? (
+                                      <img src={liker.avatar_url} alt={liker.name} className="h-full w-full object-cover" />
+                                    ) : (
+                                      <User className="h-2.5 w-2.5 text-rose-600 dark:text-rose-300" />
+                                    )}
+                                  </div>
+                                  <span className="text-xs text-foreground">{liker.name}</span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : <p className="text-sm text-muted-foreground">暂无点赞</p>; })()}
+                          <Button size="sm" variant="outline" onClick={() => toggleLike(selectedProject.id, "opening")} className={`hover-scale ${likesMap[`${selectedProject.id}-opening`]?.liked ? "border-rose-300 text-rose-600" : ""}`}>
+                            <Heart className={`h-3.5 w-3.5 mr-1 ${likesMap[`${selectedProject.id}-opening`]?.liked ? "fill-rose-500 text-rose-500" : ""}`} />
+                            {likesMap[`${selectedProject.id}-opening`]?.liked ? "已点赞" : "点赞"} ({likesMap[`${selectedProject.id}-opening`]?.count || 0})
+                          </Button>
                         </div>
-                      );
-                    })()}
+                        {/* 评论 */}
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <MessageCircle className="h-4 w-4 text-blue-500" />
+                            <span className="font-medium text-foreground">评论</span>
+                          </div>
+                          {comments.filter((c: Comment) => c.doc_type === "opening").length > 0 ? (
+                            <div className="space-y-2">
+                              {comments.filter((c: Comment) => c.doc_type === "opening").map((comment: Comment) => (
+                                <div key={comment.id} className="flex gap-2 p-2 bg-muted/30 rounded-lg">
+                                  <div className="h-6 w-6 rounded-full overflow-hidden bg-gradient-to-br from-blue-100 to-cyan-100 dark:from-blue-800 dark:to-cyan-800 flex items-center justify-center shrink-0">
+                                    {comment.users?.avatar_url ? (
+                                      <img src={comment.users.avatar_url} alt={comment.users.name} className="h-full w-full object-cover" />
+                                    ) : (
+                                      <User className="h-3 w-3 text-blue-600 dark:text-blue-300" />
+                                    )}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-sm font-medium text-foreground">{comment.users?.name || "用户"}</span>
+                                      <Badge variant="secondary" className="text-xs">{comment.users?.role === "teacher" ? "教师" : "学生"}</Badge>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground mt-0.5">{comment.content}</p>
+                                  </div>
+                                  {comment.user_id === user?.id && (
+                                    <Button size="sm" variant="ghost" onClick={() => deleteComment(comment.id)} className="text-destructive hover-scale"><Trash2 className="h-3 w-3" /></Button>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          ) : <p className="text-sm text-muted-foreground">暂无评论</p>}
+                          <div className="flex gap-2">
+                            <Input
+                              className="flex-1 border-border focus:ring-emerald-500/50"
+                              placeholder="输入评论..."
+                              value={commentContent}
+                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCommentContent(e.target.value)}
+                              onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === "Enter" && commentContent.trim()) { addComment("opening"); } }}
+                            />
+                            <Button size="sm" onClick={() => addComment("opening")} disabled={!commentContent.trim()} className="hover-scale">发送</Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 过程性文件 */}
+                    {teacherDocTypeTab === "process" && (
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <FolderOpen className="h-4 w-4 text-emerald-600" />
+                          <span className="font-medium text-foreground">过程性文件</span>
+                        </div>
+                        {documents.filter(d => d.doc_type === "process").length > 0 ? (
+                          <div className="space-y-2">
+                            {documents.filter(d => d.doc_type === "process").map((doc) => (
+                              <div key={doc.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border">
+                                <div className="flex items-center gap-2">
+                                  <FolderOpen className="h-4 w-4 text-muted-foreground" />
+                                  <span className="text-sm text-foreground">{doc.file_name}</span>
+                                </div>
+                                <Button size="sm" variant="ghost" onClick={() => deleteDocument(doc.id)} className="hover-scale text-destructive">
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            ))}
+                            <Button className="w-full btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-md" onClick={() => { const docIds = documents.filter(d => d.doc_type === "process").map(d => d.id); analyzeDocument(docIds.join(","), "process"); }} disabled={analyzing}>
+                              {analyzing ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Sparkles className="h-4 w-4 mr-2" />}
+                              AI 统一分析所有过程性文件
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="text-center py-8 text-muted-foreground">
+                            <FolderOpen className="h-8 w-8 mx-auto mb-2 opacity-40" />
+                            <p className="text-sm">暂未上传过程性文件</p>
+                          </div>
+                        )}
+                        {/* AI评价 */}
+                        {analyses.filter((a: Analysis) => a.project_id === selectedProject.id && a.doc_type === "process").length > 0 && (
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-2">
+                              <Sparkles className="h-4 w-4 text-amber-500" />
+                              <span className="font-medium text-foreground">AI 评价</span>
+                            </div>
+                            {analyses.filter((a: Analysis) => a.project_id === selectedProject.id && a.doc_type === "process").map((analysis: Analysis) => (
+                              <div key={analysis.id} className="p-4 bg-amber-50/50 dark:bg-amber-950/20 rounded-lg border border-amber-200/50 dark:border-amber-800/30">
+                                <div className="flex items-center justify-between mb-2">
+                                  <span className="font-bold text-foreground text-lg">{analysis.total_score}<span className="text-sm font-normal text-muted-foreground">/100</span></span>
+                                  <Button size="sm" variant="outline" onClick={() => { setSelectedAnalysis(analysis); setDetailDialogOpen(true); }} className="hover-scale text-xs">查看详情</Button>
+                                </div>
+                                <div className="grid grid-cols-4 gap-2">
+                                  {[
+                                    { label: "背景与意义", score: analysis.background_score || analysis.scientific_score || 0, max: 15 },
+                                    { label: "研究目的", score: analysis.objective_score || 0, max: 10 },
+                                    { label: "方法与内容", score: analysis.method_score || analysis.accuracy_score || 0, max: 15 },
+                                    { label: "可行性", score: analysis.feasibility_score || 0, max: 10 },
+                                    { label: "计划与分工", score: analysis.plan_score || analysis.division_score || 0, max: 10 },
+                                    { label: "预期成果", score: analysis.result_score || 0, max: 15 },
+                                    { label: "创新性", score: analysis.innovation_score || 0, max: 15 },
+                                    { label: "额外评估", score: analysis.extra_score || 0, max: 15 },
+                                  ].map((item, i) => (
+                                    <div key={i} className="text-center">
+                                      <div className={`text-sm font-medium ${getScoreColor(parseFloat(String(item.score)))}`}>{parseFloat(String(item.score))}<span className="text-xs text-muted-foreground">/{item.max}</span></div>
+                                      <div className="text-xs text-muted-foreground">{item.label}</div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {/* 点赞 */}
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <Heart className="h-4 w-4 text-rose-500" />
+                            <span className="font-medium text-foreground">点赞</span>
+                          </div>
+                          {(() => { const lk = likesMap[`${selectedProject.id}-process`]; return lk && lk.count > 0 ? (
+                            <div className="flex flex-wrap gap-2">
+                              {lk.users.map((liker) => (
+                                <div key={liker.id} className="flex items-center gap-1.5 px-2 py-1 bg-rose-50 dark:bg-rose-950/20 rounded-full">
+                                  <div className="h-5 w-5 rounded-full overflow-hidden bg-gradient-to-br from-rose-100 to-pink-100 dark:from-rose-800 dark:to-pink-800 flex items-center justify-center shrink-0">
+                                    {liker.avatar_url ? (
+                                      <img src={liker.avatar_url} alt={liker.name} className="h-full w-full object-cover" />
+                                    ) : (
+                                      <User className="h-2.5 w-2.5 text-rose-600 dark:text-rose-300" />
+                                    )}
+                                  </div>
+                                  <span className="text-xs text-foreground">{liker.name}</span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : <p className="text-sm text-muted-foreground">暂无点赞</p>; })()}
+                          <Button size="sm" variant="outline" onClick={() => toggleLike(selectedProject.id, "process")} className={`hover-scale ${likesMap[`${selectedProject.id}-process`]?.liked ? "border-rose-300 text-rose-600" : ""}`}>
+                            <Heart className={`h-3.5 w-3.5 mr-1 ${likesMap[`${selectedProject.id}-process`]?.liked ? "fill-rose-500 text-rose-500" : ""}`} />
+                            {likesMap[`${selectedProject.id}-process`]?.liked ? "已点赞" : "点赞"} ({likesMap[`${selectedProject.id}-process`]?.count || 0})
+                          </Button>
+                        </div>
+                        {/* 评论 */}
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <MessageCircle className="h-4 w-4 text-blue-500" />
+                            <span className="font-medium text-foreground">评论</span>
+                          </div>
+                          {comments.filter((c: Comment) => c.doc_type === "process").length > 0 ? (
+                            <div className="space-y-2">
+                              {comments.filter((c: Comment) => c.doc_type === "process").map((comment: Comment) => (
+                                <div key={comment.id} className="flex gap-2 p-2 bg-muted/30 rounded-lg">
+                                  <div className="h-6 w-6 rounded-full overflow-hidden bg-gradient-to-br from-blue-100 to-cyan-100 dark:from-blue-800 dark:to-cyan-800 flex items-center justify-center shrink-0">
+                                    {comment.users?.avatar_url ? (
+                                      <img src={comment.users.avatar_url} alt={comment.users.name} className="h-full w-full object-cover" />
+                                    ) : (
+                                      <User className="h-3 w-3 text-blue-600 dark:text-blue-300" />
+                                    )}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-sm font-medium text-foreground">{comment.users?.name || "用户"}</span>
+                                      <Badge variant="secondary" className="text-xs">{comment.users?.role === "teacher" ? "教师" : "学生"}</Badge>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground mt-0.5">{comment.content}</p>
+                                  </div>
+                                  {comment.user_id === user?.id && (
+                                    <Button size="sm" variant="ghost" onClick={() => deleteComment(comment.id)} className="text-destructive hover-scale"><Trash2 className="h-3 w-3" /></Button>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          ) : <p className="text-sm text-muted-foreground">暂无评论</p>}
+                          <div className="flex gap-2">
+                            <Input
+                              className="flex-1 border-border focus:ring-emerald-500/50"
+                              placeholder="输入评论..."
+                              value={commentContent}
+                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCommentContent(e.target.value)}
+                              onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === "Enter" && commentContent.trim()) { addComment("process"); } }}
+                            />
+                            <Button size="sm" onClick={() => addComment("process")} disabled={!commentContent.trim()} className="hover-scale">发送</Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 结题报告 */}
+                    {teacherDocTypeTab === "closing" && (
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-2 mb-2">
+                          <BookOpen className="h-4 w-4 text-emerald-600" />
+                          <span className="font-medium text-foreground">结题报告</span>
+                        </div>
+                        {documents.filter(d => d.doc_type === "closing").length > 0 ? (
+                          <div className="space-y-2">
+                            {documents.filter(d => d.doc_type === "closing").map((doc) => (
+                              <div key={doc.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border">
+                                <div className="flex items-center gap-2">
+                                  <BookOpen className="h-4 w-4 text-muted-foreground" />
+                                  <span className="text-sm text-foreground">{doc.file_name}</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  <Button size="sm" variant="outline" onClick={() => analyzeDocument(doc.id, "closing")} disabled={analyzing} className="hover-scale text-xs">
+                                    {analyzing ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Sparkles className="h-3 w-3 mr-1" />}
+                                    {analyzing ? "分析中" : "分析"}
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={() => deleteDocument(doc.id)} className="hover-scale text-destructive">
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-center py-8 text-muted-foreground">
+                            <BookOpen className="h-8 w-8 mx-auto mb-2 opacity-40" />
+                            <p className="text-sm">暂未上传结题报告</p>
+                          </div>
+                        )}
+                        {/* AI评价 */}
+                        {analyses.filter((a: Analysis) => a.project_id === selectedProject.id && a.doc_type === "closing").length > 0 && (
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-2">
+                              <Sparkles className="h-4 w-4 text-amber-500" />
+                              <span className="font-medium text-foreground">AI 评价</span>
+                            </div>
+                            {analyses.filter((a: Analysis) => a.project_id === selectedProject.id && a.doc_type === "closing").map((analysis: Analysis) => (
+                              <div key={analysis.id} className="p-4 bg-amber-50/50 dark:bg-amber-950/20 rounded-lg border border-amber-200/50 dark:border-amber-800/30">
+                                <div className="flex items-center justify-between mb-2">
+                                  <span className="font-bold text-foreground text-lg">{analysis.total_score}<span className="text-sm font-normal text-muted-foreground">/100</span></span>
+                                  <Button size="sm" variant="outline" onClick={() => { setSelectedAnalysis(analysis); setDetailDialogOpen(true); }} className="hover-scale text-xs">查看详情</Button>
+                                </div>
+                                <div className="grid grid-cols-4 gap-2">
+                                  {[
+                                    { label: "背景与意义", score: analysis.background_score || analysis.scientific_score || 0, max: 15 },
+                                    { label: "研究目的", score: analysis.objective_score || 0, max: 10 },
+                                    { label: "方法与内容", score: analysis.method_score || analysis.accuracy_score || 0, max: 15 },
+                                    { label: "可行性", score: analysis.feasibility_score || 0, max: 10 },
+                                    { label: "计划与分工", score: analysis.plan_score || analysis.division_score || 0, max: 10 },
+                                    { label: "预期成果", score: analysis.result_score || 0, max: 15 },
+                                    { label: "创新性", score: analysis.innovation_score || 0, max: 15 },
+                                    { label: "额外评估", score: analysis.extra_score || 0, max: 15 },
+                                  ].map((item, i) => (
+                                    <div key={i} className="text-center">
+                                      <div className={`text-sm font-medium ${getScoreColor(parseFloat(String(item.score)))}`}>{parseFloat(String(item.score))}<span className="text-xs text-muted-foreground">/{item.max}</span></div>
+                                      <div className="text-xs text-muted-foreground">{item.label}</div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {/* 点赞 */}
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <Heart className="h-4 w-4 text-rose-500" />
+                            <span className="font-medium text-foreground">点赞</span>
+                          </div>
+                          {(() => { const lk = likesMap[`${selectedProject.id}-closing`]; return lk && lk.count > 0 ? (
+                            <div className="flex flex-wrap gap-2">
+                              {lk.users.map((liker) => (
+                                <div key={liker.id} className="flex items-center gap-1.5 px-2 py-1 bg-rose-50 dark:bg-rose-950/20 rounded-full">
+                                  <div className="h-5 w-5 rounded-full overflow-hidden bg-gradient-to-br from-rose-100 to-pink-100 dark:from-rose-800 dark:to-pink-800 flex items-center justify-center shrink-0">
+                                    {liker.avatar_url ? (
+                                      <img src={liker.avatar_url} alt={liker.name} className="h-full w-full object-cover" />
+                                    ) : (
+                                      <User className="h-2.5 w-2.5 text-rose-600 dark:text-rose-300" />
+                                    )}
+                                  </div>
+                                  <span className="text-xs text-foreground">{liker.name}</span>
+                                </div>
+                              ))}
+                            </div>
+                          ) : <p className="text-sm text-muted-foreground">暂无点赞</p>; })()}
+                          <Button size="sm" variant="outline" onClick={() => toggleLike(selectedProject.id, "closing")} className={`hover-scale ${likesMap[`${selectedProject.id}-closing`]?.liked ? "border-rose-300 text-rose-600" : ""}`}>
+                            <Heart className={`h-3.5 w-3.5 mr-1 ${likesMap[`${selectedProject.id}-closing`]?.liked ? "fill-rose-500 text-rose-500" : ""}`} />
+                            {likesMap[`${selectedProject.id}-closing`]?.liked ? "已点赞" : "点赞"} ({likesMap[`${selectedProject.id}-closing`]?.count || 0})
+                          </Button>
+                        </div>
+                        {/* 评论 */}
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <MessageCircle className="h-4 w-4 text-blue-500" />
+                            <span className="font-medium text-foreground">评论</span>
+                          </div>
+                          {comments.filter((c: Comment) => c.doc_type === "closing").length > 0 ? (
+                            <div className="space-y-2">
+                              {comments.filter((c: Comment) => c.doc_type === "closing").map((comment: Comment) => (
+                                <div key={comment.id} className="flex gap-2 p-2 bg-muted/30 rounded-lg">
+                                  <div className="h-6 w-6 rounded-full overflow-hidden bg-gradient-to-br from-blue-100 to-cyan-100 dark:from-blue-800 dark:to-cyan-800 flex items-center justify-center shrink-0">
+                                    {comment.users?.avatar_url ? (
+                                      <img src={comment.users.avatar_url} alt={comment.users.name} className="h-full w-full object-cover" />
+                                    ) : (
+                                      <User className="h-3 w-3 text-blue-600 dark:text-blue-300" />
+                                    )}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-sm font-medium text-foreground">{comment.users?.name || "用户"}</span>
+                                      <Badge variant="secondary" className="text-xs">{comment.users?.role === "teacher" ? "教师" : "学生"}</Badge>
+                                    </div>
+                                    <p className="text-sm text-muted-foreground mt-0.5">{comment.content}</p>
+                                  </div>
+                                  {comment.user_id === user?.id && (
+                                    <Button size="sm" variant="ghost" onClick={() => deleteComment(comment.id)} className="text-destructive hover-scale"><Trash2 className="h-3 w-3" /></Button>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          ) : <p className="text-sm text-muted-foreground">暂无评论</p>}
+                          <div className="flex gap-2">
+                            <Input
+                              className="flex-1 border-border focus:ring-emerald-500/50"
+                              placeholder="输入评论..."
+                              value={commentContent}
+                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCommentContent(e.target.value)}
+                              onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === "Enter" && commentContent.trim()) { addComment("closing"); } }}
+                            />
+                            <Button size="sm" onClick={() => addComment("closing")} disabled={!commentContent.trim()} className="hover-scale">发送</Button>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               )}
             </TabsContent>
-
-            {/* 评分排行 - 教师视图 */}
-            <TabsContent value="scores" className="animate-fade-in-up">
-              <Card className="card-gradient shadow-lg border-0">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5 text-emerald-600" />
-                    评分排行
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {analyses.length === 0 ? (
-                    <div className="text-center py-12 text-muted-foreground">
-                      <Award className="h-12 w-12 mx-auto mb-3 opacity-30" />
-                      <p>暂无分析结果</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {analyses
-                        .sort(
-                          (a, b) =>
-                            parseFloat(b.total_score) -
-                            parseFloat(a.total_score)
-                        )
-                        .map((analysis, index) => (
-                          <div
-                            key={analysis.id}
-                            className={`p-4 rounded-xl transition-all duration-300 animate-slide-in-right hover-lift ${
-                              index < 3
-                                ? "bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30 border-2 border-amber-200/50 dark:border-amber-800/50 shadow-md"
-                                : "bg-white/50 dark:bg-muted/50 border border-emerald-100/50 dark:border-border"
-                            }`}
-                            style={{ animationDelay: `${index * 50}ms` }}
-                          >
-                            <div className="flex items-center justify-between">
-                              <div className={`flex ${isMobile ? "flex-col gap-3" : "items-center gap-4"}`}>
-                                <div
-                                  className={`${isMobile ? "text-2xl" : "text-3xl"} font-bold ${
-                                    index < 3
-                                      ? "text-amber-500"
-                                      : "text-muted-foreground"
-                                  }`}
-                                >
-                                  #{index + 1}
-                                </div>
-                                <div>
-                                  <p className="font-medium">
-                                    {analysis.projects?.groups?.name || "-"}
-                                  </p>
-                                </div>
-                              </div>
-                              <div className={`flex items-center ${isMobile ? "gap-3" : "gap-6"}`}>
-                                <div className="text-center">
-                                  <p className="text-xs text-muted-foreground">
-                                    总分
-                                  </p>
-                                  <p
-                                    className={`${isMobile ? "text-xl" : "text-2xl"} font-bold ${getScoreColor(
-                                      parseFloat(analysis.total_score)
-                                    )}`}
-                                  >
-                                    {parseFloat(analysis.total_score).toFixed(
-                                      1
-                                    )}
-                                  </p>
-                                </div>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  className="border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 hover-scale"
-                                  onClick={() => viewAnalysisDetail(analysis)}
-                                >
-                                  <Eye className="h-3 w-3 mr-1" />
-                                  详情
-                                </Button>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
-        ) : (
+            </Tabs>
+          ) : (
           // 学生视图
           <Tabs value={studentTab} onValueChange={setStudentTab} className="space-y-4">
             <div className={`relative mx-auto bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg ${isMobile ? "p-1 max-w-full" : "p-1.5 max-w-lg"}`}>
@@ -2968,7 +3177,7 @@ export default function Home() {
                         return (
                           <button
                             key={tab.key}
-                            onClick={() => !isLocked && setProjectDocTab(tab.key as "opening" | "process" | "closing")}
+                            onClick={() => { if (!isLocked) { setProjectDocTab(tab.key as "opening" | "process" | "closing"); if (selectedProject) { fetchComments(selectedProject.id, tab.key); } } }}
                             disabled={isLocked}
                             className={`relative z-10 flex-1 flex items-center justify-center gap-1.5 ${isMobile ? "py-1.5 px-1 text-xs" : "py-2.5 px-3 text-sm"} font-medium rounded-lg transition-all duration-200 ${
                               projectDocTab === tab.key
@@ -3128,6 +3337,9 @@ export default function Home() {
                       <CardTitle className="text-lg flex items-center gap-2">
                         <Star className="h-5 w-5 text-amber-500" />
                         项目评价
+                        <Badge variant="outline" className="ml-2 text-xs">
+                          {projectDocTab === "opening" ? "开题报告" : projectDocTab === "process" ? "过程性文件" : "结题报告"}
+                        </Badge>
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-5">
@@ -3138,45 +3350,49 @@ export default function Home() {
                           点赞
                         </h4>
                         <div className="flex items-center gap-3 flex-wrap">
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => toggleLike(selectedProject.id)}
-                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(selectedProject.id); } }}
-                            className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-300 cursor-pointer select-none ${
-                              likesMap[selectedProject.id]?.liked
-                                ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm shadow-red-200/60"
-                                : "bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
-                            }`}
-                          >
-                            <Heart className={`h-4 w-4 transition-all duration-300 ${likesMap[selectedProject.id]?.liked ? "fill-current" : "group-hover:scale-110"}`} />
-                            {likesMap[selectedProject.id]?.liked ? "已赞" : "点赞"} ({likesMap[selectedProject.id]?.count || 0})
-                          </div>
-                          {likesMap[selectedProject.id] && likesMap[selectedProject.id].count > 0 && (
-                            <div className="flex flex-wrap gap-1.5">
-                              {likesMap[selectedProject.id].users.map((liker) => (
-                                <div
-                                  key={liker.id}
-                                  className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800/50 text-xs"
-                                >
-                                  <div className="h-5 w-5 rounded-full overflow-hidden bg-gradient-to-br from-red-100 to-pink-100 dark:from-red-800 dark:to-pink-800 flex items-center justify-center shrink-0">
-                                    {liker.avatar_url ? (
-                                      <img src={liker.avatar_url} alt={liker.name} className="h-full w-full object-cover" />
-                                    ) : (
-                                      <User className="h-2.5 w-2.5 text-red-600 dark:text-red-300" />
-                                    )}
-                                  </div>
-                                  <span className="text-red-600 dark:text-red-400">{liker.name}</span>
+                          {(() => { const lk = likesMap[`${selectedProject.id}-${projectDocTab}`]; return (
+                            <>
+                              <div
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => toggleLike(selectedProject.id, projectDocTab)}
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(selectedProject.id, projectDocTab); } }}
+                                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-300 cursor-pointer select-none ${
+                                  lk?.liked
+                                    ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm shadow-red-200/60"
+                                    : "bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                                }`}
+                              >
+                                <Heart className={`h-4 w-4 transition-all duration-300 ${lk?.liked ? "fill-current" : "group-hover:scale-110"}`} />
+                                {lk?.liked ? "已赞" : "点赞"} ({lk?.count || 0})
+                              </div>
+                              {lk && lk.count > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {lk.users.map((liker) => (
+                                    <div
+                                      key={liker.id}
+                                      className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800/50 text-xs"
+                                    >
+                                      <div className="h-5 w-5 rounded-full overflow-hidden bg-gradient-to-br from-red-100 to-pink-100 dark:from-red-800 dark:to-pink-800 flex items-center justify-center shrink-0">
+                                        {liker.avatar_url ? (
+                                          <img src={liker.avatar_url} alt={liker.name} className="h-full w-full object-cover" />
+                                        ) : (
+                                          <User className="h-2.5 w-2.5 text-red-600 dark:text-red-300" />
+                                        )}
+                                      </div>
+                                      <span className="text-red-600 dark:text-red-400">{liker.name}</span>
+                                    </div>
+                                  ))}
                                 </div>
-                              ))}
-                            </div>
-                          )}
+                              )}
+                            </>
+                          ); })()}
                         </div>
                       </div>
 
                       {/* AI 评价 */}
                       {(() => {
-                        const projectAnalyses = analyses.filter((a) => a.project_id === selectedProject.id);
+                        const projectAnalyses = analyses.filter((a) => a.project_id === selectedProject.id && a.doc_type === projectDocTab);
                         if (projectAnalyses.length === 0) return null;
                         return (
                           <div>
@@ -3246,12 +3462,12 @@ export default function Home() {
                             className="flex-1 bg-white/50 border-emerald-200 focus:border-emerald-400"
                             onKeyDown={(e) => {
                               if (e.key === "Enter" && commentContent.trim()) {
-                                addComment();
+                                addComment(projectDocTab);
                               }
                             }}
                           />
                           <Button
-                            onClick={addComment}
+                            onClick={() => addComment(projectDocTab)}
                             disabled={!commentContent.trim()}
                             className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600"
                           >
@@ -3259,13 +3475,13 @@ export default function Home() {
                           </Button>
                         </div>
                         {/* 评论列表 */}
-                        {comments.length === 0 ? (
+                        {comments.filter((c) => c.doc_type === projectDocTab).length === 0 ? (
                           <p className="text-sm text-muted-foreground text-center py-4 bg-white/30 rounded-xl">
                             暂无评论
                           </p>
                         ) : (
                           <div className="space-y-2">
-                            {comments.map((comment) => (
+                            {comments.filter((c) => c.doc_type === projectDocTab).map((comment) => (
                               <div
                                 key={comment.id}
                                 className="p-3 rounded-xl bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-900/10 dark:to-cyan-900/10 border border-blue-100 dark:border-blue-800/30"
@@ -3412,17 +3628,48 @@ export default function Home() {
                         </p>
                       </CardHeader>
                       <CardContent className="space-y-4">
-                        {/* 文档列表 */}
+                        {/* 三段式文档分类栏 */}
+                        <div className="relative mx-auto bg-emerald-100/60 dark:bg-gray-700/70 rounded-lg p-1.5 max-w-lg">
+                          <div className="grid grid-cols-3 gap-1.5 relative z-10">
+                            {[
+                              { key: "opening" as const, label: "开题报告", icon: <FileText className="h-3.5 w-3.5" /> },
+                              { key: "process" as const, label: "过程性文件", icon: <FolderOpen className="h-3.5 w-3.5" /> },
+                              { key: "closing" as const, label: "结题报告", icon: <BookOpen className="h-3.5 w-3.5" /> },
+                            ].map((tab) => (
+                              <button
+                                key={tab.key}
+                                onClick={() => { setBrowseDocTypeTab(tab.key); if (browseSelectedProject) { fetchComments(browseSelectedProject.id, tab.key); } }}
+                                className={`relative z-10 flex items-center justify-center gap-1.5 py-2 px-2 rounded-md text-sm font-medium transition-colors ${
+                                  browseDocTypeTab === tab.key
+                                    ? "text-emerald-700 dark:text-emerald-300"
+                                    : "text-muted-foreground hover:text-foreground"
+                                }`}
+                              >
+                                {tab.icon}
+                                {tab.label}
+                              </button>
+                            ))}
+                          </div>
+                          <div
+                            className="absolute top-1.5 left-1.5 h-[calc(100%-12px)] bg-white dark:bg-gray-600 rounded-md shadow-sm transition-all duration-300 ease-in-out"
+                            style={{
+                              width: "calc((100% - 12px) / 3)",
+                              transform: `translateX(calc(${browseDocTypeTab === "opening" ? "0" : browseDocTypeTab === "process" ? "100%" : "200%"}))`,
+                            }}
+                          />
+                        </div>
+
+                        {/* 文档列表 - 按类型筛选 */}
                         <div>
                           <h4 className="font-medium mb-2 flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
-                            <FileText className="h-4 w-4" />
-                            文档列表
+                            {browseDocTypeTab === "opening" ? <FileText className="h-4 w-4" /> : browseDocTypeTab === "process" ? <FolderOpen className="h-4 w-4" /> : <BookOpen className="h-4 w-4" />}
+                            {browseDocTypeTab === "opening" ? "开题报告" : browseDocTypeTab === "process" ? "过程性文件" : "结题报告"}
                           </h4>
-                          {browseDocuments.length === 0 ? (
+                          {browseDocuments.filter(d => d.doc_type === browseDocTypeTab).length === 0 ? (
                             <p className="text-sm text-gray-400 pl-6">暂无文档</p>
                           ) : (
                             <div className="space-y-2">
-                              {browseDocuments.map((doc, index) => (
+                              {browseDocuments.filter(d => d.doc_type === browseDocTypeTab).map((doc, index) => (
                                 <div
                                   key={doc.id}
                                   className="flex items-center justify-between p-3 rounded-xl bg-white/50 dark:bg-gray-700/50 border border-emerald-100/50 dark:border-emerald-800/50 hover:bg-white/80 dark:hover:bg-gray-600/80 transition-all cursor-pointer"
@@ -3447,9 +3694,9 @@ export default function Home() {
                           )}
                         </div>
 
-                        {/* AI 评价结果 */}
+                        {/* AI 评价结果 - 按类型筛选 */}
                         {(() => {
-                          const projectAnalyses = analyses.filter((a) => a.project_id === browseSelectedProject.id);
+                          const projectAnalyses = analyses.filter((a) => a.project_id === browseSelectedProject.id && a.doc_type === browseDocTypeTab);
                           if (projectAnalyses.length === 0) return null;
                           return (
                             <div className="pt-4 border-t border-emerald-100 dark:border-emerald-800/50">
@@ -3506,17 +3753,20 @@ export default function Home() {
                           );
                         })()}
 
-                        {/* 评论区 */}
+                        {/* 评论区 - 按类型筛选 */}
                         <div className="pt-4 border-t border-emerald-100 dark:border-emerald-800/50">
                           <h4 className="font-medium mb-3 flex items-center gap-2 text-blue-600 dark:text-blue-400">
                             <MessageSquare className="h-4 w-4" />
                             评论
+                            <Badge variant="outline" className="text-[10px] px-1 py-0">
+                              {browseDocTypeTab === "opening" ? "开题报告" : browseDocTypeTab === "process" ? "过程性文件" : "结题报告"}
+                            </Badge>
                           </h4>
                           <div className="space-y-3 mb-3">
-                            {browseComments.length === 0 ? (
+                            {browseComments.filter((c) => c.doc_type === browseDocTypeTab).length === 0 ? (
                               <p className="text-sm text-gray-400 pl-6">暂无评论</p>
                             ) : (
-                              browseComments.map((c) => {
+                              browseComments.filter((c) => c.doc_type === browseDocTypeTab).map((c) => {
                                 const commentUser = c.users as Record<string, unknown> | null;
                                 return (
                                   <div key={c.id} className="flex gap-3 p-3 rounded-xl bg-white/50 dark:bg-gray-700/50 border border-gray-100 dark:border-gray-600">
@@ -3566,26 +3816,26 @@ export default function Home() {
                           </div>
                         </div>
 
-                        {/* 点赞 */}
-                        {likesMap[browseSelectedProject.id] && (
+                        {/* 点赞 - 按类型筛选 */}
+                        {(() => { const lk = likesMap[`${browseSelectedProject.id}-${browseDocTypeTab}`]; return lk ? (
                           <div className="pt-4 border-t border-emerald-100 dark:border-emerald-800/50">
                             <div
                               role="button"
                               tabIndex={0}
-                              onClick={() => toggleLike(browseSelectedProject.id)}
-                              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(browseSelectedProject.id); } }}
+                              onClick={() => toggleLike(browseSelectedProject.id, browseDocTypeTab)}
+                              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(browseSelectedProject.id, browseDocTypeTab); } }}
                               className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-300 cursor-pointer select-none mb-3 ${
-                                likesMap[browseSelectedProject.id]?.liked
+                                lk?.liked
                                   ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm shadow-red-200/60"
                                   : "bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
                               }`}
                             >
-                              <Heart className={`h-4 w-4 transition-all duration-300 ${likesMap[browseSelectedProject.id]?.liked ? "fill-current" : "group-hover:scale-110"}`} />
-                              点赞 ({likesMap[browseSelectedProject.id].count})
+                              <Heart className={`h-4 w-4 transition-all duration-300 ${lk?.liked ? "fill-current" : "group-hover:scale-110"}`} />
+                              点赞 ({lk?.count || 0})
                             </div>
-                            {likesMap[browseSelectedProject.id].count > 0 ? (
+                            {lk && lk.count > 0 ? (
                               <div className="flex flex-wrap gap-2">
-                                {likesMap[browseSelectedProject.id].users.map((liker) => (
+                                {lk.users.map((liker) => (
                                   <div
                                     key={liker.id}
                                     className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-red-50 dark:bg-red-900/20 border border-red-100 dark:border-red-800/50"
@@ -3605,7 +3855,20 @@ export default function Home() {
                               <p className="text-sm text-gray-400">暂无点赞</p>
                             )}
                           </div>
-                        )}
+                        ) : (
+                          <div className="pt-4 border-t border-emerald-100 dark:border-emerald-800/50">
+                            <div
+                              role="button"
+                              tabIndex={0}
+                              onClick={() => toggleLike(browseSelectedProject.id, browseDocTypeTab)}
+                              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(browseSelectedProject.id, browseDocTypeTab); } }}
+                              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-300 cursor-pointer select-none mb-3 bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                            >
+                              <Heart className="h-4 w-4" />
+                              点赞 (0)
+                            </div>
+                          </div>
+                        ); })()}
                       </CardContent>
                     </>
                   ) : (

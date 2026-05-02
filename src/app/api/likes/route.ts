@@ -7,6 +7,7 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const projectId = searchParams.get("projectId");
+    const docType = searchParams.get("docType") || "opening";
 
     if (!projectId) {
       return NextResponse.json({ error: "缺少项目ID" }, { status: 400 });
@@ -16,8 +17,9 @@ export async function GET(request: NextRequest) {
 
     const { data, error } = await client
       .from("likes")
-      .select("id, user_id, project_id, created_at, users(id, name, avatar_url, role, route)")
+      .select("id, user_id, project_id, doc_type, created_at, users(id, name, avatar_url, role, route)")
       .eq("project_id", projectId)
+      .eq("doc_type", docType)
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -50,20 +52,22 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { userId, projectId } = body;
+    const { userId, projectId, docType } = body;
 
     if (!userId || !projectId) {
       return NextResponse.json({ error: "缺少必要参数" }, { status: 400 });
     }
 
     const client = getSupabaseClient();
+    const likeDocType = docType || "opening";
 
-    // 检查是否已点赞
+    // 检查是否已点赞（同一用户+同一项目+同一文档类型）
     const { data: existing } = await client
       .from("likes")
       .select("id")
       .eq("user_id", userId)
       .eq("project_id", projectId)
+      .eq("doc_type", likeDocType)
       .single();
 
     if (existing) {
@@ -82,8 +86,8 @@ export async function POST(request: NextRequest) {
       // 点赞
       const { data, error: insertError } = await client
         .from("likes")
-        .insert({ user_id: userId, project_id: projectId })
-        .select("id, user_id, project_id, created_at, users(id, name, avatar_url, role, route)")
+        .insert({ user_id: userId, project_id: projectId, doc_type: likeDocType })
+        .select("id, user_id, project_id, doc_type, created_at, users(id, name, avatar_url, role, route)")
         .single();
 
       if (insertError) {
