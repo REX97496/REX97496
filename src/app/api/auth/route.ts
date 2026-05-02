@@ -32,14 +32,10 @@ async function resolveUserResponse(user: Record<string, unknown>) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { role, name, password, route } = body;
+    const { role, name, password } = body;
 
     if (!role || !name || !password) {
       return NextResponse.json({ error: "缺少必要参数" }, { status: 400 });
-    }
-
-    if (!route && role !== "admin") {
-      return NextResponse.json({ error: "请选择路线" }, { status: 400 });
     }
 
     const client = getSupabaseClient();
@@ -105,22 +101,27 @@ export async function POST(request: NextRequest) {
 
     // 教师登录
     if (role === "teacher") {
-      const { data: teacher, error: searchError } = await client
+      // 通过姓名查找教师（不按路线过滤，自动匹配路线）
+      const { data: teachers, error: searchError } = await client
         .from("users")
         .select("*")
         .eq("name", name)
-        .eq("role", "teacher")
-        .eq("route", route)
-        .single();
+        .eq("role", "teacher");
 
       if (searchError) {
-        if (searchError.code === "PGRST116") {
-          return NextResponse.json({ error: "该路线下未找到教师账户，请确认路线是否正确" }, { status: 401 });
-        }
         throw new Error(`查询失败: ${searchError.message}`);
       }
 
-      if (!teacher.password_hash || !verifyPassword(password, teacher.password_hash)) {
+      if (!teachers || teachers.length === 0) {
+        return NextResponse.json({ error: "未找到教师账户" }, { status: 401 });
+      }
+
+      // 找到密码匹配的教师
+      const teacher = teachers.find((t: Record<string, unknown>) => 
+        t.password_hash && verifyPassword(password, t.password_hash as string)
+      );
+
+      if (!teacher) {
         return NextResponse.json({ error: "密码错误" }, { status: 401 });
       }
 
@@ -133,23 +134,27 @@ export async function POST(request: NextRequest) {
 
     // 学生登录
     if (role === "student") {
-      // 查找学生（按路线过滤）
-      const { data: student, error: searchError } = await client
+      // 通过姓名查找学生（不按路线过滤，自动匹配路线）
+      const { data: students, error: searchError } = await client
         .from("users")
         .select("*")
         .eq("name", name)
-        .eq("role", "student")
-        .eq("route", route)
-        .single();
+        .eq("role", "student");
 
       if (searchError) {
-        if (searchError.code === "PGRST116") {
-          return NextResponse.json({ error: "该路线下未找到学生账户，请联系管理员创建" }, { status: 401 });
-        }
         throw new Error(`查询失败: ${searchError.message}`);
       }
 
-      if (!student.password_hash || !verifyPassword(password, student.password_hash)) {
+      if (!students || students.length === 0) {
+        return NextResponse.json({ error: "未找到学生账户，请联系管理员创建" }, { status: 401 });
+      }
+
+      // 找到密码匹配的学生
+      const student = students.find((s: Record<string, unknown>) => 
+        s.password_hash && verifyPassword(password, s.password_hash as string)
+      );
+
+      if (!student) {
         return NextResponse.json({ error: "密码错误" }, { status: 401 });
       }
 

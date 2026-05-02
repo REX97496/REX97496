@@ -323,7 +323,7 @@ export default function Home() {
       } else if (user.role === "teacher") {
         // 教师：加载自己路线的小组、项目、评分和学生列表
         const [groupsRes, projectsRes, analysesRes, studentsRes] = await Promise.all([
-          fetch(`/api/groups?createdBy=${user.id}&route=${route}`),
+          fetch(`/api/groups?route=${route}`),
           fetch(`/api/projects?route=${route}`),
           fetch("/api/analyze"),
           fetch(`/api/users?teacherId=${user.id}&role=student`),
