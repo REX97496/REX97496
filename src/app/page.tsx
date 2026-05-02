@@ -1460,14 +1460,14 @@ export default function Home() {
                   isMobile ? "top-1 bottom-1 left-1" : "top-1.5 bottom-1.5 left-1.5"
                 }`}
                 style={{
-                  width: isMobile ? "calc(25% - 2px)" : "calc(25% - 4px)",
+                  width: isMobile ? "calc(25% - 2px)" : "calc(25% - 3px)",
                   transform:
                     adminTab === "groups"
-                      ? "translateX(calc(100% + 2px))"
+                      ? "translateX(calc(100% + 1.33px))"
                       : adminTab === "projects"
-                      ? "translateX(calc(200% + 4px))"
+                      ? "translateX(calc(200% + 2.67px))"
                       : adminTab === "scores"
-                      ? "translateX(calc(300% + 6px))"
+                      ? "translateX(calc(300% + 4px))"
                       : "translateX(0)",
                 }}
               />
@@ -2259,12 +2259,12 @@ export default function Home() {
                   isMobile ? "top-1 bottom-1 left-1" : "top-1.5 bottom-1.5 left-1.5"
                 }`}
                 style={{
-                  width: isMobile ? "calc(33.333% - 2px)" : "calc(33.333% - 4px)",
+                  width: isMobile ? "calc(33.333% - 2px)" : "calc(33.333% - 3px)",
                   transform:
                     teacherTab === "projects"
-                      ? "translateX(calc(100% + 2px))"
+                      ? "translateX(calc(100% + 1px))"
                       : teacherTab === "scores"
-                      ? "translateX(calc(200% + 4px))"
+                      ? "translateX(calc(200% + 2px))"
                       : "translateX(0)",
                 }}
               />
@@ -2863,13 +2863,13 @@ export default function Home() {
                   isMobile ? "top-1 bottom-1 left-1" : "top-1.5 bottom-1.5 left-1.5"
                 }`}
                 style={{
-                  width: isMobile ? "calc(33.33% - 2px)" : "calc(33.33% - 2px)",
+                  width: isMobile ? "calc(33.33% - 2px)" : "calc(33.33% - 3px)",
                   transform:
                     studentTab === "projects"
                       ? "translateX(0)"
                       : studentTab === "browse"
-                      ? "translateX(calc(100% + 2px))"
-                      : "translateX(calc(200% + 4px))",
+                      ? "translateX(calc(100% + 1px))"
+                      : "translateX(calc(200% + 2px))",
                 }}
               />
               <div className="relative flex rounded-md z-20">
