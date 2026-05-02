@@ -330,9 +330,14 @@ export default function Home() {
         if (analysesData.analyses) setAnalyses(analysesData.analyses);
         if (studentsData.users) setAllStudents(studentsData.users);
       } else {
-        // 学生：加载自己路线的项目和评分
+        // 学生：通过自己所属小组加载项目
+        const params = new URLSearchParams();
+        params.set("route", route);
+        if (user.group_id) {
+          params.set("groupId", user.group_id);
+        }
         const [projectsRes, analysesRes] = await Promise.all([
-          fetch(`/api/projects?createdBy=${user.id}&route=${route}`),
+          fetch(`/api/projects?${params.toString()}`),
           fetch("/api/analyze"),
         ]);
 
@@ -351,6 +356,13 @@ export default function Home() {
       setLoading(false);
     }
   }, [user, currentRoute]);
+
+  // 学生自动选择自己小组的项目
+  useEffect(() => {
+    if (user?.role === "student" && projects.length > 0 && !selectedProject) {
+      selectProject(projects[0]);
+    }
+  }, [user?.role, projects]);
 
   // 从用户数据初始化路线
   useEffect(() => {
