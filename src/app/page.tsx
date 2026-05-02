@@ -70,7 +70,6 @@ interface User {
   id: string;
   name: string;
   role: string;
-  phone?: string;
   group_id?: string;
   route?: string;
   avatar_url?: string;
@@ -198,7 +197,6 @@ export default function Home() {
     name: "",
     role: "student" as "teacher" | "student",
     password: "",
-    phone: "",
     groupId: "",
     route: "A" as "A" | "B" | "C",
   });
@@ -503,7 +501,6 @@ export default function Home() {
           name: newUser.name,
           role: newUser.role,
           password: newUser.password,
-          phone: newUser.phone || null,
           groupId: newUser.groupId || null,
           route: newUser.route,
         }),
@@ -511,7 +508,7 @@ export default function Home() {
       const data = await res.json();
       if (data.success) {
         setCreateUserDialogOpen(false);
-        setNewUser({ name: "", role: "student", password: "", phone: "", groupId: "", route: "A" });
+        setNewUser({ name: "", role: "student", password: "", groupId: "", route: "A" });
         fetchData();
       } else {
         alert(data.error || "创建失败");
@@ -1584,17 +1581,6 @@ export default function Home() {
                           </div>
                           {newUser.role === "student" && (
                             <>
-                              <div className="space-y-2">
-                                <Label className="text-gray-700 dark:text-gray-300">电话</Label>
-                                <Input
-                                  value={newUser.phone}
-                                  onChange={(e) =>
-                                    setNewUser({ ...newUser, phone: e.target.value })
-                                  }
-                                  placeholder="请输入电话"
-                                  className="border-gray-300 dark:border-gray-600 focus:border-red-400"
-                                />
-                              </div>
                               <div className="space-y-2">
                                 <Label className="text-gray-700 dark:text-gray-300">所属小组 <span className="text-gray-400 text-xs">(可选，可由教师后续绑定)</span></Label>
                                 <select
@@ -4040,9 +4026,6 @@ export default function Home() {
                           )}
                         </div>
                         <span className="text-emerald-800 dark:text-emerald-300">{member.name}</span>
-                        {member.phone && (
-                          <span className="text-emerald-500 dark:text-emerald-400 text-xs">({member.phone})</span>
-                        )}
                         <button
                           onClick={() => {
                             removeMemberFromGroup(memberDialogGroup.id, member.id);
@@ -4089,9 +4072,6 @@ export default function Home() {
                               )}
                             </div>
                             <span className="text-sm text-gray-800 dark:text-gray-200">{student.name}</span>
-                            {student.phone && (
-                              <span className="text-xs text-gray-400">{student.phone}</span>
-                            )}
                           </div>
                           <Button
                             size="sm"
@@ -4189,12 +4169,6 @@ export default function Home() {
                   <span className="text-sm text-gray-500 dark:text-gray-400">姓名</span>
                   <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{user.name}</span>
                 </div>
-                {user.role === "student" && user.phone && (
-                  <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/60">
-                    <span className="text-sm text-gray-500 dark:text-gray-400">电话</span>
-                    <span className="text-sm font-medium text-gray-800 dark:text-gray-200">{user.phone}</span>
-                  </div>
-                )}
                 {user.role !== "admin" && (
                   <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-700/60">
                     <span className="text-sm text-gray-500 dark:text-gray-400">路线</span>

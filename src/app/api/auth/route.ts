@@ -32,7 +32,7 @@ async function resolveUserResponse(user: Record<string, unknown>) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { role, name, password, phone, route } = body;
+    const { role, name, password, route } = body;
 
     if (!role || !name || !password) {
       return NextResponse.json({ error: "缺少必要参数" }, { status: 400 });
@@ -133,19 +133,11 @@ export async function POST(request: NextRequest) {
 
     // 学生登录
     if (role === "student") {
-      if (!phone) {
-        return NextResponse.json(
-          { error: "学生登录需要姓名和电话" },
-          { status: 400 }
-        );
-      }
-
       // 查找学生（按路线过滤）
       const { data: student, error: searchError } = await client
         .from("users")
         .select("*")
         .eq("name", name)
-        .eq("phone", phone)
         .eq("role", "student")
         .eq("route", route)
         .single();

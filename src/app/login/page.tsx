@@ -12,7 +12,6 @@ import {
   Sparkles,
   Loader2,
   User,
-  Phone,
   Shield,
   Lock,
 } from "lucide-react";
@@ -30,7 +29,6 @@ export default function LoginPage() {
   const [teacherForm, setTeacherForm] = useState({ name: "", password: "" });
   const [studentForm, setStudentForm] = useState({
     name: "",
-    phone: "",
     password: "",
   });
 
@@ -43,7 +41,7 @@ export default function LoginPage() {
   }, []);
 
   const handleLogin = async () => {
-    let payload: { role: Role; name: string; password: string; phone?: string; route?: string } | null = null;
+    let payload: { role: Role; name: string; password: string; route?: string } | null = null;
 
     if (activeTab === "admin") {
       if (!adminForm.name.trim() || !adminForm.password.trim()) {
@@ -60,7 +58,6 @@ export default function LoginPage() {
     } else {
       if (
         !studentForm.name.trim() ||
-        !studentForm.phone.trim() ||
         !studentForm.password.trim()
       ) {
         alert("请填写完整信息");
@@ -70,7 +67,6 @@ export default function LoginPage() {
         role: "student",
         name: studentForm.name.trim(),
         password: studentForm.password,
-        phone: studentForm.phone.trim(),
         route: activeRoute,
       };
     }
@@ -379,19 +375,6 @@ export default function LoginPage() {
                       placeholder="请输入您的姓名"
                       value={studentForm.name}
                       onChange={(e) => setStudentForm({ ...studentForm, name: e.target.value })}
-                      className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-emerald-400 focus:ring-emerald-400"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="phone" className="text-gray-700 dark:text-gray-300 font-medium">
-                      <Phone className="h-3 w-3 inline mr-1" />
-                      电话
-                    </Label>
-                    <Input
-                      id="phone"
-                      placeholder="请输入您的电话号码"
-                      value={studentForm.phone}
-                      onChange={(e) => setStudentForm({ ...studentForm, phone: e.target.value })}
                       className="border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white focus:border-emerald-400 focus:ring-emerald-400"
                     />
                   </div>

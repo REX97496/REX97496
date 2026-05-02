@@ -101,7 +101,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { adminId, name, role, password, phone, groupId, route } = body;
+    const { adminId, name, role, password, groupId, route } = body;
 
     // 验证管理员权限
     if (!adminId) {
@@ -152,7 +152,6 @@ export async function POST(request: NextRequest) {
         name,
         role,
         password_hash: passwordHash,
-        phone: phone || null,
         group_id: groupId || null,
         route: userRoute,
       })
@@ -191,7 +190,7 @@ export async function POST(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
-    const { adminId, userId, name, password, phone, groupId, selfUpdate, avatarUrl } = body;
+    const { adminId, userId, name, password, groupId, selfUpdate, avatarUrl } = body;
 
     const client = getSupabaseClient();
 
@@ -242,7 +241,6 @@ export async function PUT(request: NextRequest) {
     const updateData: Record<string, string | null> = {};
 
     if (name) updateData.name = name;
-    if (phone !== undefined) updateData.phone = phone || null;
     if (groupId !== undefined) updateData.group_id = groupId || null;
     if (password) updateData.password_hash = hashPassword(password);
 
