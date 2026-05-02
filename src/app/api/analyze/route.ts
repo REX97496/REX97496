@@ -254,7 +254,11 @@ ${reportPrompt}
     throw new Error("无法解析分析结果");
   }
 
-  const result = JSON.parse(jsonMatch[0]);
+  // 清理JSON字符串中的控制字符（ASCII 0-31，除允许的\t\n\r外）
+  const cleanedJson = jsonMatch[0].replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, (ch) => {
+    return '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0');
+  });
+  const result = JSON.parse(cleanedJson);
 
   // 计算总分（各维度得分之和）
   const dimensions = [
