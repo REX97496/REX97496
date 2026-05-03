@@ -4048,7 +4048,7 @@ export default function Home() {
 
       {/* 私信弹窗 */}
       <Dialog open={mailOpen} onOpenChange={setMailOpen}>
-        <DialogContent className="glass animate-scale-in max-w-lg max-h-[80vh]">
+        <DialogContent className="glass animate-scale-in max-w-lg max-h-[80vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-xl bg-gradient-to-r from-amber-500 to-orange-500 bg-clip-text text-transparent">
               <Mail className="h-5 w-5 text-amber-500" />
@@ -4057,7 +4057,7 @@ export default function Home() {
           </DialogHeader>
 
           {/* 标签切换 */}
-          <div className="flex gap-2 mb-4">
+          <div className="flex gap-2 mb-4 shrink-0">
             <button
               onClick={() => setMailTab("inbox")}
               className={
@@ -4086,7 +4086,7 @@ export default function Home() {
 
           {/* 收件箱 */}
           {mailTab === "inbox" && (
-            <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-1">
+            <div className="space-y-2 overflow-y-auto flex-1 pr-1">
               {messages.length === 0 ? (
                 <div className="text-center py-8 text-gray-400">
                   <Inbox className="h-10 w-10 mx-auto mb-2 opacity-30" />
@@ -4154,7 +4154,7 @@ export default function Home() {
 
           {/* 发送消息 */}
           {mailTab === "compose" && (
-            <div className="space-y-4">
+            <div className="overflow-y-auto flex-1 space-y-4 min-h-0">
               <div className="space-y-2">
                 <Label className="text-gray-700 dark:text-gray-300">收件人</Label>
                 <select
@@ -4187,7 +4187,7 @@ export default function Home() {
               <Button
                 onClick={sendMessage}
                 disabled={!composeReceiver || !composeContent.trim() || sending}
-                className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white"
+                className="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shrink-0"
               >
                 {sending ? (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
