@@ -236,6 +236,7 @@ export default function Home() {
 
   // 点赞数据
   const [likesMap, setLikesMap] = useState<Record<string, { liked: boolean; count: number; users: { id: string; name: string; avatar_url?: string }[] }>>({});
+  const [likeAnimatingKey, setLikeAnimatingKey] = useState<string | null>(null); // 当前正在播放点赞动画的 key
 
   // 头像 URL 缓存（userId -> resolved URL）
   const [avatarUrlCache, setAvatarUrlCache] = useState<Record<string, string>>({});
@@ -1085,6 +1086,8 @@ export default function Home() {
   // 点赞/取消点赞
   const toggleLike = async (projectId: string, docType: string = "opening") => {
     if (!user) return;
+    const likeKey = `${projectId}-${docType}`;
+    const wasLiked = likesMap[likeKey]?.liked;
     try {
       const res = await fetch("/api/likes", {
         method: "POST",
@@ -1098,6 +1101,11 @@ export default function Home() {
       }
       // 重新加载该项目的点赞数据
       await loadLikes([projectId]);
+      // 点赞动画：只有点赞（非取消）时播放
+      if (!wasLiked) {
+        setLikeAnimatingKey(likeKey);
+        setTimeout(() => { setLikeAnimatingKey(null); }, 600);
+      }
     } catch (error) {
       console.error("点赞操作失败:", error);
     }
@@ -2099,14 +2107,14 @@ export default function Home() {
                                 likesMap[project.id]?.liked
                                   ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm"
                                   : "bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
-                              }`}
+                              } ${likeAnimatingKey === project.id ? "animate-like-ring" : ""}`}
                             >
                               <Heart
                                 className={`h-3.5 w-3.5 transition-all duration-300 ${
                                   likesMap[project.id]?.liked
                                     ? "fill-current text-red-500 dark:text-red-400"
                                     : "text-gray-400 dark:text-gray-500 group-hover:text-red-400 group-hover:scale-110"
-                                }`}
+                                } ${likeAnimatingKey === project.id ? "animate-heart-pop" : ""}`}
                               />
                               <span className={`transition-colors duration-300 ${likesMap[project.id]?.liked ? "text-red-500 dark:text-red-400" : ""}`}>
                                 {likesMap[project.id]?.count || 0}
@@ -2301,9 +2309,9 @@ export default function Home() {
                           likesMap[selectedProject.id]?.liked
                             ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm"
                             : "bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400 hover:bg-red-50 hover:text-red-400"
-                        }`}
+                        } ${likeAnimatingKey === selectedProject.id ? "animate-like-ring" : ""}`}
                       >
-                        <Heart className={`h-4 w-4 ${likesMap[selectedProject.id]?.liked ? "fill-current" : ""}`} />
+                        <Heart className={`h-4 w-4 ${likesMap[selectedProject.id]?.liked ? "fill-current" : ""} ${likeAnimatingKey === selectedProject.id ? "animate-heart-pop" : ""}`} />
                         点赞 ({likesMap[selectedProject.id]?.count || 0})
                       </div>
                     </div>
@@ -2816,8 +2824,8 @@ export default function Home() {
                               ))}
                             </div>
                           ) : <p className="text-sm text-muted-foreground">暂无点赞</p>; })()}
-                          <Button size="sm" variant="outline" onClick={() => toggleLike(selectedProject.id, "opening")} className={`hover-scale ${likesMap[`${selectedProject.id}-opening`]?.liked ? "border-rose-300 text-rose-600" : ""}`}>
-                            <Heart className={`h-3.5 w-3.5 mr-1 ${likesMap[`${selectedProject.id}-opening`]?.liked ? "fill-rose-500 text-rose-500" : ""}`} />
+                          <Button size="sm" variant="outline" onClick={() => toggleLike(selectedProject.id, "opening")} className={`hover-scale ${likesMap[`${selectedProject.id}-opening`]?.liked ? "border-rose-300 text-rose-600" : ""} ${likeAnimatingKey === `${selectedProject.id}-opening` ? "animate-like-ring" : ""}`}>
+                            <Heart className={`h-3.5 w-3.5 mr-1 ${likesMap[`${selectedProject.id}-opening`]?.liked ? "fill-rose-500 text-rose-500" : ""} ${likeAnimatingKey === `${selectedProject.id}-opening` ? "animate-heart-pop" : ""}`} />
                             {likesMap[`${selectedProject.id}-opening`]?.liked ? "已点赞" : "点赞"} ({likesMap[`${selectedProject.id}-opening`]?.count || 0})
                           </Button>
                         </div>
@@ -2959,8 +2967,8 @@ export default function Home() {
                               ))}
                             </div>
                           ) : <p className="text-sm text-muted-foreground">暂无点赞</p>; })()}
-                          <Button size="sm" variant="outline" onClick={() => toggleLike(selectedProject.id, "process")} className={`hover-scale ${likesMap[`${selectedProject.id}-process`]?.liked ? "border-rose-300 text-rose-600" : ""}`}>
-                            <Heart className={`h-3.5 w-3.5 mr-1 ${likesMap[`${selectedProject.id}-process`]?.liked ? "fill-rose-500 text-rose-500" : ""}`} />
+                          <Button size="sm" variant="outline" onClick={() => toggleLike(selectedProject.id, "process")} className={`hover-scale ${likesMap[`${selectedProject.id}-process`]?.liked ? "border-rose-300 text-rose-600" : ""} ${likeAnimatingKey === `${selectedProject.id}-process` ? "animate-like-ring" : ""}`}>
+                            <Heart className={`h-3.5 w-3.5 mr-1 ${likesMap[`${selectedProject.id}-process`]?.liked ? "fill-rose-500 text-rose-500" : ""} ${likeAnimatingKey === `${selectedProject.id}-process` ? "animate-heart-pop" : ""}`} />
                             {likesMap[`${selectedProject.id}-process`]?.liked ? "已点赞" : "点赞"} ({likesMap[`${selectedProject.id}-process`]?.count || 0})
                           </Button>
                         </div>
@@ -3102,8 +3110,8 @@ export default function Home() {
                               ))}
                             </div>
                           ) : <p className="text-sm text-muted-foreground">暂无点赞</p>; })()}
-                          <Button size="sm" variant="outline" onClick={() => toggleLike(selectedProject.id, "closing")} className={`hover-scale ${likesMap[`${selectedProject.id}-closing`]?.liked ? "border-rose-300 text-rose-600" : ""}`}>
-                            <Heart className={`h-3.5 w-3.5 mr-1 ${likesMap[`${selectedProject.id}-closing`]?.liked ? "fill-rose-500 text-rose-500" : ""}`} />
+                          <Button size="sm" variant="outline" onClick={() => toggleLike(selectedProject.id, "closing")} className={`hover-scale ${likesMap[`${selectedProject.id}-closing`]?.liked ? "border-rose-300 text-rose-600" : ""} ${likeAnimatingKey === `${selectedProject.id}-closing` ? "animate-like-ring" : ""}`}>
+                            <Heart className={`h-3.5 w-3.5 mr-1 ${likesMap[`${selectedProject.id}-closing`]?.liked ? "fill-rose-500 text-rose-500" : ""} ${likeAnimatingKey === `${selectedProject.id}-closing` ? "animate-heart-pop" : ""}`} />
                             {likesMap[`${selectedProject.id}-closing`]?.liked ? "已点赞" : "点赞"} ({likesMap[`${selectedProject.id}-closing`]?.count || 0})
                           </Button>
                         </div>
@@ -3429,9 +3437,9 @@ export default function Home() {
                                   lk?.liked
                                     ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm shadow-red-200/60"
                                     : "bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
-                                }`}
+                                } ${likeAnimatingKey === `${selectedProject.id}-${projectDocTab}` ? "animate-like-ring" : ""}`}
                               >
-                                <Heart className={`h-4 w-4 transition-all duration-300 ${lk?.liked ? "fill-current" : "group-hover:scale-110"}`} />
+                                <Heart className={`h-4 w-4 transition-all duration-300 ${lk?.liked ? "fill-current" : "group-hover:scale-110"} ${likeAnimatingKey === `${selectedProject.id}-${projectDocTab}` ? "animate-heart-pop" : ""}`} />
                                 {lk?.liked ? "已赞" : "点赞"} ({lk?.count || 0})
                               </div>
                               {lk && lk.count > 0 && (
@@ -3654,12 +3662,12 @@ export default function Home() {
                                     : likesMap[project.id]?.liked
                                     ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm"
                                     : "bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
-                                }`}
+                                } ${likeAnimatingKey === project.id ? "animate-like-ring" : ""}`}
                               >
                                 <Heart
                                   className={`h-3 w-3 transition-all duration-300 ${
                                     likesMap[project.id]?.liked ? "fill-current" : "group-hover:scale-110"
-                                  }`}
+                                  } ${likeAnimatingKey === project.id ? "animate-heart-pop" : ""}`}
                                 />
                                 <span>{likesMap[project.id]?.count || 0}</span>
                               </div>
@@ -3906,9 +3914,9 @@ export default function Home() {
                                 lk?.liked
                                   ? "bg-red-50 text-red-500 dark:bg-red-900/30 dark:text-red-400 shadow-sm shadow-red-200/60"
                                   : "bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
-                              }`}
+                              } ${likeAnimatingKey === `${browseSelectedProject.id}-${browseDocTypeTab}` ? "animate-like-ring" : ""}`}
                             >
-                              <Heart className={`h-4 w-4 transition-all duration-300 ${lk?.liked ? "fill-current" : "group-hover:scale-110"}`} />
+                              <Heart className={`h-4 w-4 transition-all duration-300 ${lk?.liked ? "fill-current" : "group-hover:scale-110"} ${likeAnimatingKey === `${browseSelectedProject.id}-${browseDocTypeTab}` ? "animate-heart-pop" : ""}`} />
                               点赞 ({lk?.count || 0})
                             </div>
                             {lk && lk.count > 0 ? (
@@ -3940,9 +3948,9 @@ export default function Home() {
                               tabIndex={0}
                               onClick={() => toggleLike(browseSelectedProject.id, browseDocTypeTab)}
                               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleLike(browseSelectedProject.id, browseDocTypeTab); } }}
-                              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-300 cursor-pointer select-none mb-3 bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-300 cursor-pointer select-none mb-3 bg-gray-100 text-gray-400 dark:bg-gray-600/50 dark:text-gray-500 hover:bg-red-50 hover:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-400 ${likeAnimatingKey === `${browseSelectedProject.id}-${browseDocTypeTab}` ? "animate-like-ring" : ""}`}
                             >
-                              <Heart className="h-4 w-4" />
+                              <Heart className={`h-4 w-4 ${likeAnimatingKey === `${browseSelectedProject.id}-${browseDocTypeTab}` ? "animate-heart-pop" : ""}`} />
                               点赞 (0)
                             </div>
                           </div>
