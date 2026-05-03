@@ -12,6 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -197,6 +198,12 @@ export default function Home() {
   // 详情弹窗
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
   const [selectedAnalysis, setSelectedAnalysis] = useState<Analysis | null>(null);
+
+  // AI文档摘要弹窗
+  const [summaryDialogOpen, setSummaryDialogOpen] = useState(false);
+  const [summaryContent, setSummaryContent] = useState("");
+  const [summaryFileName, setSummaryFileName] = useState("");
+  const [summarizing, setSummarizing] = useState(false);
 
   // 评论
   const [commentContent, setCommentContent] = useState("");
@@ -792,6 +799,33 @@ export default function Home() {
     } catch (error) {
       console.error("打开文档失败:", error);
       alert("打开文档失败");
+    }
+  };
+
+  // AI文档摘要
+  const summarizeDocument = async (doc: Document) => {
+    setSummarizing(true);
+    setSummaryFileName(doc.file_name);
+    setSummaryContent("");
+    setSummaryDialogOpen(true);
+
+    try {
+      const res = await fetch("/api/summarize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentId: doc.id }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSummaryContent(data.summary);
+      } else {
+        setSummaryContent(data.error || "生成摘要失败");
+      }
+    } catch (error) {
+      console.error("生成摘要失败:", error);
+      setSummaryContent("生成摘要失败，请稍后重试");
+    } finally {
+      setSummarizing(false);
     }
   };
 
@@ -2120,18 +2154,28 @@ export default function Home() {
                               onDoubleClick={() => openDocument(doc)}
                               title="双击打开文档"
                             >
-                              <div className="flex items-center gap-3">
-                                <span className="text-2xl">
+                              <div className="flex items-center gap-3 flex-1 min-w-0">
+                                <span className="text-2xl shrink-0">
                                   {getFileIcon(doc.file_type)}
                                 </span>
-                                <div>
-                                  <p className="font-medium text-foreground">{doc.file_name}</p>
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-medium text-foreground truncate">{doc.file_name}</p>
                                   <p className="text-xs text-gray-500 dark:text-gray-400">
                                     {formatFileSize(doc.file_size)} ·{" "}
                                     {new Date(doc.created_at).toLocaleDateString()}
                                   </p>
                                 </div>
                               </div>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={(e) => { e.stopPropagation(); summarizeDocument(doc); }}
+                                disabled={summarizing}
+                                className="hover-scale text-xs text-blue-600 border-blue-200 hover:bg-blue-50 dark:text-blue-400 dark:border-blue-700 dark:hover:bg-blue-900/30 shrink-0"
+                              >
+                                <FileText className="h-3 w-3 mr-1" />
+                                {summarizing ? "..." : "AI总结"}
+                              </Button>
                             </div>
                           ))}
                         </div>
@@ -2689,12 +2733,16 @@ export default function Home() {
                         {documents.filter(d => d.doc_type === "opening").length > 0 ? (
                           <div className="space-y-2">
                             {documents.filter(d => d.doc_type === "opening").map((doc) => (
-                              <div key={doc.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border">
-                                <div className="flex items-center gap-2">
-                                  <FileText className="h-4 w-4 text-muted-foreground" />
-                                  <span className="text-sm text-foreground">{doc.file_name}</span>
+                              <div key={doc.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border cursor-pointer hover:bg-muted/50 transition-colors" onDoubleClick={() => openDocument(doc)} title="双击打开文档">
+                                <div className="flex items-center gap-2 flex-1 min-w-0">
+                                  <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
+                                  <span className="text-sm text-foreground truncate">{doc.file_name}</span>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1.5">
+                                  <Button size="sm" variant="outline" onClick={() => summarizeDocument(doc)} disabled={summarizing} className="hover-scale text-xs text-blue-600 border-blue-200 hover:bg-blue-50">
+                                    <FileText className="h-3 w-3 mr-1" />
+                                    {summarizing ? "..." : "AI总结"}
+                                  </Button>
                                   <Button size="sm" variant="outline" onClick={() => analyzeDocument(doc.id, "opening")} disabled={analyzing} className="hover-scale text-xs">
                                     {analyzing ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Sparkles className="h-3 w-3 mr-1" />}
                                     {analyzing ? "分析中" : "分析"}
@@ -2828,14 +2876,20 @@ export default function Home() {
                         {documents.filter(d => d.doc_type === "process").length > 0 ? (
                           <div className="space-y-2">
                             {documents.filter(d => d.doc_type === "process").map((doc) => (
-                              <div key={doc.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border">
-                                <div className="flex items-center gap-2">
-                                  <FolderOpen className="h-4 w-4 text-muted-foreground" />
-                                  <span className="text-sm text-foreground">{doc.file_name}</span>
+                              <div key={doc.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border cursor-pointer hover:bg-muted/50 transition-colors" onDoubleClick={() => openDocument(doc)} title="双击打开文档">
+                                <div className="flex items-center gap-2 flex-1 min-w-0">
+                                  <FolderOpen className="h-4 w-4 text-muted-foreground shrink-0" />
+                                  <span className="text-sm text-foreground truncate">{doc.file_name}</span>
                                 </div>
-                                <Button size="sm" variant="ghost" onClick={() => deleteDocument(doc.id)} className="hover-scale text-destructive">
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
+                                <div className="flex items-center gap-1.5">
+                                  <Button size="sm" variant="outline" onClick={() => summarizeDocument(doc)} disabled={summarizing} className="hover-scale text-xs text-blue-600 border-blue-200 hover:bg-blue-50">
+                                    <FileText className="h-3 w-3 mr-1" />
+                                    {summarizing ? "..." : "AI总结"}
+                                  </Button>
+                                  <Button size="sm" variant="ghost" onClick={() => deleteDocument(doc.id)} className="hover-scale text-destructive">
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
+                                </div>
                               </div>
                             ))}
                             <Button className="w-full btn-ripple bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 shadow-md" onClick={() => { const docIds = documents.filter(d => d.doc_type === "process").map(d => d.id); analyzeDocument(docIds.join(","), "process"); }} disabled={analyzing}>
@@ -2965,12 +3019,16 @@ export default function Home() {
                         {documents.filter(d => d.doc_type === "closing").length > 0 ? (
                           <div className="space-y-2">
                             {documents.filter(d => d.doc_type === "closing").map((doc) => (
-                              <div key={doc.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border">
-                                <div className="flex items-center gap-2">
-                                  <BookOpen className="h-4 w-4 text-muted-foreground" />
-                                  <span className="text-sm text-foreground">{doc.file_name}</span>
+                              <div key={doc.id} className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border border-border cursor-pointer hover:bg-muted/50 transition-colors" onDoubleClick={() => openDocument(doc)} title="双击打开文档">
+                                <div className="flex items-center gap-2 flex-1 min-w-0">
+                                  <BookOpen className="h-4 w-4 text-muted-foreground shrink-0" />
+                                  <span className="text-sm text-foreground truncate">{doc.file_name}</span>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1.5">
+                                  <Button size="sm" variant="outline" onClick={() => summarizeDocument(doc)} disabled={summarizing} className="hover-scale text-xs text-blue-600 border-blue-200 hover:bg-blue-50">
+                                    <FileText className="h-3 w-3 mr-1" />
+                                    {summarizing ? "..." : "AI总结"}
+                                  </Button>
                                   <Button size="sm" variant="outline" onClick={() => analyzeDocument(doc.id, "closing")} disabled={analyzing} className="hover-scale text-xs">
                                     {analyzing ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Sparkles className="h-3 w-3 mr-1" />}
                                     {analyzing ? "分析中" : "分析"}
@@ -3277,7 +3335,17 @@ export default function Home() {
                                       </p>
                                     </div>
                                   </div>
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex items-center gap-1.5">
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      onClick={() => summarizeDocument(doc)}
+                                      disabled={summarizing}
+                                      className="hover-scale text-xs text-blue-600 border-blue-200 hover:bg-blue-50"
+                                    >
+                                      <FileText className="h-3 w-3 mr-1" />
+                                      {summarizing ? "..." : "AI总结"}
+                                    </Button>
                                     {projectDocTab === "process" ? (
                                       <></>
                                     ) : (
@@ -3677,17 +3745,27 @@ export default function Home() {
                                   onDoubleClick={() => openDocument(doc)}
                                   title="双击打开文档"
                                 >
-                                  <div className="flex items-center gap-3">
+                                  <div className="flex items-center gap-3 flex-1 min-w-0">
                                     <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-emerald-100 to-teal-100 dark:from-emerald-800 dark:to-teal-800 flex items-center justify-center shrink-0">
                                       {getFileIcon(doc.file_type)}
                                     </div>
-                                    <div>
-                                      <p className="text-sm font-medium">{doc.file_name}</p>
+                                    <div className="flex-1 min-w-0">
+                                      <p className="text-sm font-medium truncate">{doc.file_name}</p>
                                       <p className="text-xs text-gray-400">
                                         {formatFileSize(doc.file_size)} · {new Date(doc.created_at).toLocaleDateString()}
                                       </p>
                                     </div>
                                   </div>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={(e) => { e.stopPropagation(); summarizeDocument(doc); }}
+                                    disabled={summarizing}
+                                    className="hover-scale text-xs text-blue-600 border-blue-200 hover:bg-blue-50 dark:text-blue-400 dark:border-blue-700 dark:hover:bg-blue-900/30 shrink-0"
+                                  >
+                                    <FileText className="h-3 w-3 mr-1" />
+                                    {summarizing ? "..." : "AI总结"}
+                                  </Button>
                                 </div>
                               ))}
                             </div>
@@ -3970,6 +4048,42 @@ export default function Home() {
           </Tabs>
         )}
       </main>
+
+      {/* AI文档摘要弹窗 */}
+      <Dialog open={summaryDialogOpen} onOpenChange={setSummaryDialogOpen}>
+        <DialogContent className="glass max-w-lg max-h-[70vh] flex flex-col animate-scale-in">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <FileText className="h-4 w-4 text-emerald-600" />
+              AI 文档摘要
+            </DialogTitle>
+            <DialogDescription className="text-xs truncate">
+              {summaryFileName}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 overflow-y-auto min-h-0">
+            {summarizing ? (
+              <div className="flex flex-col items-center justify-center py-12 gap-3">
+                <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
+                <p className="text-sm text-muted-foreground">AI 正在阅读文档并生成摘要...</p>
+              </div>
+            ) : (
+              <div className="prose prose-sm dark:prose-invert max-w-none">
+                {summaryContent.split("\n").map((line, i) => (
+                  <p key={i} className="text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">
+                    {line}
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+          <DialogFooter className="shrink-0">
+            <Button variant="outline" onClick={() => setSummaryDialogOpen(false)} className="hover-scale">
+              关闭
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* 分析详情弹窗 */}
       <Dialog open={detailDialogOpen} onOpenChange={setDetailDialogOpen}>
